@@ -1,0 +1,177 @@
+import { useState, type FormEvent, type ReactNode } from "react"
+import type { Outcome } from "../calc/outcome"
+import { NumberField, SegmentField } from "./Fields"
+import { OutcomeBody } from "./ResultPanel"
+
+export function CodeTabs<T extends string>({
+  value,
+  options,
+  onChange,
+}: {
+  value: T
+  options: { id: T; label: string }[]
+  onChange: (id: T) => void
+}) {
+  return (
+    <div className="std-tabs" role="tablist">
+      {options.map((option) => (
+        <button key={option.id} type="button" role="tab" aria-selected={value === option.id} onClick={() => onChange(option.id)}>
+          {option.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function SelectField({
+  id,
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  id: string
+  label: string
+  value: string
+  options: { value: string; label: string }[]
+  onChange: (value: string) => void
+}) {
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <div className="control">
+        <select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+  )
+}
+
+export function SwitchField({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+}) {
+  return (
+    <label className="switch">
+      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+      <span>{label}</span>
+    </label>
+  )
+}
+
+export type Bag = Record<string, string>
+
+export type Spec = {
+  kind: "seg" | "num" | "sel" | "switch"
+  id: string
+  label: string
+  unit?: string
+  placeholder?: string
+  hint?: string
+  options?: { value: string; label: string }[]
+  when?: (values: Bag) => boolean
+}
+
+export function GenericForm({
+  initial,
+  fields,
+  run,
+  notice,
+  extra,
+}: {
+  initial: Bag
+  fields: Spec[]
+  run?: (values: Bag) => Outcome
+  notice?: string
+  extra?: (values: Bag) => ReactNode
+}) {
+  const [values, setValues] = useState<Bag>(initial)
+  const [outcome, setOutcome] = useState<Outcome | null>(null)
+
+  function set(id: string, value: string) {
+    setValues((current) => ({ ...current, [id]: value }))
+  }
+
+  function onSubmit(event: FormEvent) {
+    event.preventDefault()
+    if (notice || !run) {
+      setOutcome(null)
+      return
+    }
+    setOutcome(run(values))
+  }
+
+  return (
+    <form onSubmit={onSubmit}>
+      {fields.map((field) => {
+        if (field.when && !field.when(values)) return null
+        if (field.kind === "seg") {
+          return (
+            <SegmentField
+              key={field.id}
+              id={field.id}
+              label={field.label}
+              value={values[field.id] ?? ""}
+              options={field.options ?? []}
+              onChange={(value) => set(field.id, value)}
+            />
+          )
+        }
+        if (field.kind === "sel") {
+          return (
+            <SelectField
+              key={field.id}
+              id={field.id}
+              label={field.label}
+              value={values[field.id] ?? ""}
+              options={field.options ?? []}
+              onChange={(value) => set(field.id, value)}
+            />
+          )
+        }
+        if (field.kind === "switch") {
+          return (
+            <SwitchField
+              key={field.id}
+              label={field.label}
+              checked={values[field.id] !== "0"}
+              onChange={(checked) => set(field.id, checked ? "1" : "0")}
+            />
+          )
+        }
+        return (
+          <NumberField
+            key={field.id}
+            id={field.id}
+            label={field.label}
+            unit={field.unit}
+            placeholder={field.placeholder}
+            hint={field.hint}
+            value={values[field.id] ?? ""}
+            onChange={(value) => set(field.id, value)}
+          />
+        )
+      })}
+      {extra ? extra(values) : null}
+      {notice ? (
+        <p className="banner miss" role="status">
+          {notice}
+        </p>
+      ) : null}
+      <button className="calc-go" type="submit">
+        Calcular
+      </button>
+      {!notice && outcome ? <OutcomeBody outcome={outcome} /> : null}
+    </form>
+  )
+}

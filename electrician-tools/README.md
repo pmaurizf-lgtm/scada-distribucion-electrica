@@ -73,12 +73,16 @@ Esas conversiones están en la web de Gallina: voltage RMS and peak, power, ener
 - El cortocircuito en bornes del transformador supone red infinita: `Icc = In · 100 / uk`. Al final de la línea la fuente se toma como reactancia pura. No es un cálculo IEC 60909.
 - El coste en €/kWh es una ayuda de obra. Gallina documenta la conversión de energía; el precio de la tarifa no está en el listado de Cálculos eléctricos. El mismo autor tiene otra app, Consumo eléctrico.
 
+## Lista Principal
+
+La pantalla de inicio sigue el menú Principal de Cálculos eléctricos. IEC (UNE-HD 60364-5-52) calcula con las tablas B.52.2 a B.52.13 y, en aislamiento mineral, B.52.6 a B.52.9: solo celdas publicadas. NEC, CEC y CEI muestran el formulario y el aviso «Tabla pendiente»; no se inventan amperios. Barras, bandejas, dispositivos, protección al cortocircuito, K²S², corriente de empleo, reactancia, impedancia desde R y X y corrección del factor de potencia están visibles como «Próximamente».
+
 ## Documentado en Gallina y no incluido
 
 La función existe en su catálogo, pero aquí no está porque hace falta su base de tablas o la fórmula no está publicada:
 
-- Sección con coordinación del magnetotérmico, dimensionado del dispositivo de protección, tubos y bandejas, embarrados, conductores desnudos o de aislamiento mineral.
-- Caída y sección con cargas repartidas, longitud máxima por poder de corte (Icc), corriente mínima de cortocircuito según IEC 60909 y temperatura del cable.
+- Tubos, bandejas, embarrados y las fichas marcadas como próximamente en el menú.
+- Caída y sección con cargas repartidas, corriente mínima de cortocircuito según IEC 60909 y el modelo de temperatura del cable. La longitud por disparo magnético de esta PWA es una hipótesis de bucle resistivo, no un cálculo IEC 60909.
 - Corrección del factor de potencia específica de transformadores MT/BT.
 - Corriente de plena carga NEC, paso de motor trifásico a monofásico y condensador de motor monofásico (constan el nombre, no la fórmula).
 - Esquemas de bornes, marcado de terminales y clases de aislamiento del motor.

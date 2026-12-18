@@ -1,0 +1,270 @@
+import { gammaAt, type Metal } from "./materials"
+import { done, invalid, missing, type Outcome } from "./outcome"
+import { sinFromCos } from "./take"
+
+export const TABLE_PENDING =
+  "Tabla pendiente. No hay tabla normativa cargada para esta norma y no se inventan amperios."
+
+export type SystemId = "1" | "3" | "dc"
+
+function kPower(system: SystemId): number {
+  return system === "3" ? Math.sqrt(3) : 1
+}
+
+function kDrop(system: SystemId): number {
+  return system === "3" ? Math.sqrt(3) : 2
+}
+
+function cosOf(system: SystemId, cosPhi: number): number {
+  return system === "dc" ? 1 : cosPhi
+}
+
+function checkU(voltage: number, formula: string): Outcome | null {
+  if (!(voltage > 0)) return invalid("La tensión tiene que ser mayor que cero.", formula)
+  return null
+}
+
+function checkCos(system: SystemId, cosPhi: number, formula: string): Outcome | null {
+  if (system !== "dc" && !(cosPhi > 0 && cosPhi <= 1)) {
+    return invalid("El factor de potencia tiene que estar entre 0 y 1.", formula)
+  }
+  return null
+}
+
+export function activePower(input: { system: SystemId; voltage: number; current: number; cosPhi: number }): Outcome {
+  const formula = input.system === "3" ? "P = √3 · U · I · cos φ" : input.system === "dc" ? "P = U · I" : "P = U · I · cos φ"
+  const bad = checkU(input.voltage, formula) ?? checkCos(input.system, input.cosPhi, formula)
+  if (bad) return bad
+  if (!(input.current > 0)) return invalid("La corriente tiene que ser mayor que cero.", formula)
+  const p = kPower(input.system) * input.voltage * input.current * cosOf(input.system, input.cosPhi)
+  return done(formula, [{ label: "Potencia activa", value: p, unit: "W", primary: true }])
+}
+
+export function apparentPower(input: { system: SystemId; voltage: number; current: number }): Outcome {
+  const formula = input.system === "3" ? "S = √3 · U · I" : "S = U · I"
+  if (!(input.voltage > 0) || !(input.current > 0)) return invalid("Tensión y corriente tienen que ser mayores que cero.", formula)
+  const s = kPower(input.system) * input.voltage * input.current
+  return done(formula, [{ label: "Potencia aparente", value: s, unit: "VA", primary: true }])
+}
+
+export function reactivePower(input: { system: SystemId; voltage: number; current: number; cosPhi: number }): Outcome {
+  const formula = input.system === "3" ? "Q = √3 · U · I · sen φ" : "Q = U · I · sen φ"
+  if (input.system === "dc") {
+    return done("Q = 0 en continua", [{ label: "Potencia reactiva", value: 0, unit: "var", primary: true }], {
+      notes: ["En continua no hay desfase."],
+    })
+  }
+  const bad = checkU(input.voltage, formula) ?? checkCos(input.system, input.cosPhi, formula)
+  if (bad) return bad
+  if (!(input.current > 0)) return invalid("La corriente tiene que ser mayor que cero.", formula)
+  const q = kPower(input.system) * input.voltage * input.current * sinFromCos(input.cosPhi)
+  return done(formula, [{ label: "Potencia reactiva", value: q, unit: "var", primary: true }])
+}
+
+export function powerFactor(input: { system: SystemId; voltage: number; current: number; powerW: number }): Outcome {
+  const formula = input.system === "3" ? "cos φ = P / (√3 · U · I)" : "cos φ = P / (U · I)"
+  if (!(input.voltage > 0) || !(input.current > 0) || !(input.powerW > 0)) {
+    return invalid("Tensión, corriente y potencia activa tienen que ser mayores que cero.", formula)
+  }
+  const s = kPower(input.system) * input.voltage * input.current
+  const cos = input.powerW / s
+  if (cos > 1 + 1e-9) return invalid("La potencia activa supera a la aparente. Revisa los datos.", formula)
+  return done(formula, [
+    { label: "Factor de potencia", value: Math.min(1, cos), unit: "", primary: true },
+    { label: "Factor de potencia", value: Math.min(1, cos) * 100, unit: "%" },
+  ])
+}
+
+export function resistance(input: { system: SystemId; voltage: number; current: number; cosPhi: number }): Outcome {
+  const formula =
+    input.system === "dc" ? "R = U / I" : input.system === "3" ? "R = (U / (√3 · I)) · cos φ" : "R = (U / I) · cos φ"
+  const bad = checkU(input.voltage, formula) ?? checkCos(input.system, input.cosPhi, formula)
+  if (bad) return bad
+  if (!(input.current > 0)) return invalid("La corriente tiene que ser mayor que cero.", formula)
+  const r = ((input.voltage / (kPower(input.system) * input.current)) * cosOf(input.system, input.cosPhi))
+  return done(formula, [{ label: "Resistencia", value: r, unit: "Ω", primary: true }], {
+    notes: input.system === "3" ? ["R es la de una fase, con la tensión de línea indicada."] : [],
+  })
+}
+
+export function impedance(input: { system: SystemId; voltage: number; current: number }): Outcome {
+  const formula = input.system === "3" ? "Z = U / (√3 · I)" : "Z = U / I"
+  if (!(input.voltage > 0) || !(input.current > 0)) return invalid("Tensión y corriente tienen que ser mayores que cero.", formula)
+  const z = input.voltage / (kPower(input.system) * input.current)
+  const notes = ["Sin factor de potencia: es el módulo U/I."]
+  if (input.system === "3") notes.push("Z de una fase, con la tensión de línea.")
+  return done(formula, [{ label: "Impedancia", value: z, unit: "Ω", primary: true }], { notes })
+}
+
+export function currentFrom(input: {
+  system: SystemId
+  pair: "up" | "ur" | "pr"
+  voltage: number
+  powerW: number
+  resistance: number
+  cosPhi: number
+}): Outcome {
+  if (input.pair === "ur") {
+    const formula = "I = U / R"
+    if (!(input.voltage > 0) || !(input.resistance > 0)) return invalid("Tensión y resistencia tienen que ser mayores que cero.", formula)
+    return done(formula, [{ label: "Corriente", value: input.voltage / input.resistance, unit: "A", primary: true }])
+  }
+  if (input.pair === "pr") {
+    const formula = "I = √(P / R)"
+    if (!(input.powerW > 0) || !(input.resistance > 0)) return invalid("Potencia y resistencia tienen que ser mayores que cero.", formula)
+    return done(formula, [{ label: "Corriente", value: Math.sqrt(input.powerW / input.resistance), unit: "A", primary: true }], {
+      notes: ["Carga resistiva: P = I² · R."],
+    })
+  }
+  const formula = input.system === "3" ? "I = P / (√3 · U · cos φ)" : "I = P / (U · cos φ)"
+  const bad = checkU(input.voltage, formula) ?? checkCos(input.system, input.cosPhi, formula)
+  if (bad) return bad
+  if (!(input.powerW > 0)) return invalid("La potencia tiene que ser mayor que cero.", formula)
+  const i = input.powerW / (kPower(input.system) * input.voltage * cosOf(input.system, input.cosPhi))
+  return done(formula, [{ label: "Corriente", value: i, unit: "A", primary: true }], {
+    notes: ["Adelanto o atraso no cambian el módulo de I."],
+  })
+}
+
+export function voltageFrom(input: {
+  system: SystemId
+  pair: "ip" | "ir"
+  current: number
+  powerW: number
+  resistance: number
+  cosPhi: number
+}): Outcome {
+  if (input.pair === "ir") {
+    const formula = "U = I · R"
+    if (!(input.current > 0) || !(input.resistance > 0)) return invalid("Corriente y resistencia tienen que ser mayores que cero.", formula)
+    return done(formula, [{ label: "Tensión", value: input.current * input.resistance, unit: "V", primary: true }])
+  }
+  const formula = input.system === "3" ? "U = P / (√3 · I · cos φ)" : "U = P / (I · cos φ)"
+  const bad = checkCos(input.system, input.cosPhi, formula)
+  if (bad) return bad
+  if (!(input.current > 0) || !(input.powerW > 0)) return invalid("Corriente y potencia tienen que ser mayores que cero.", formula)
+  const u = input.powerW / (kPower(input.system) * input.current * cosOf(input.system, input.cosPhi))
+  return done(formula, [{ label: "Tensión", value: u, unit: "V", primary: true }])
+}
+
+function lineCurrent(system: SystemId, voltage: number, powerW: number, cosPhi: number): number {
+  return powerW / (kPower(system) * voltage * cosOf(system, cosPhi))
+}
+
+export function voltageDrop(input: {
+  system: SystemId
+  voltage: number
+  powerW: number
+  cosPhi: number
+  section: number
+  parallel: number
+  lengthM: number
+  metal: Metal
+  tempC: number
+}): Outcome {
+  const formula = "ΔU = k · L · I · cos φ / (γ · n · S) ;  I = P / (U · cos φ)"
+  const bad = checkU(input.voltage, formula) ?? checkCos(input.system, input.cosPhi, formula)
+  if (bad) return bad
+  if (!(input.powerW > 0) || !(input.section > 0) || !(input.lengthM > 0) || !Number.isInteger(input.parallel) || input.parallel < 1) {
+    return invalid("Carga, calibre, paralelos y longitud tienen que ser válidos.", formula)
+  }
+  const gamma = gammaAt(input.metal, input.tempC)
+  if (gamma == null) return invalid("La temperatura de funcionamiento queda fuera del modelo del conductor.", formula)
+  const i = lineCurrent(input.system, input.voltage, input.powerW, input.cosPhi)
+  const cos = cosOf(input.system, input.cosPhi)
+  const drop = (kDrop(input.system) * input.lengthM * i * cos) / (gamma * input.parallel * input.section)
+  return done(formula, [
+    { label: "Caída de tensión", value: drop, unit: "V", primary: true },
+    { label: "Caída de tensión", value: (drop / input.voltage) * 100, unit: "%" },
+    { label: "Corriente", value: i, unit: "A" },
+  ], {
+    notes: [
+      "Caída resistiva. Unipolar y multipolar usan la misma fórmula mientras no haya reactancia.",
+      `γ a ${input.tempC} °C.`,
+    ],
+  })
+}
+
+export function maxLengthDrop(input: {
+  system: SystemId
+  voltage: number
+  powerW: number
+  cosPhi: number
+  section: number
+  parallel: number
+  dropPct: number
+  metal: Metal
+  tempC: number
+}): Outcome {
+  const formula = "L = ΔU · γ · n · S / (k · I · cos φ)"
+  const bad = checkU(input.voltage, formula) ?? checkCos(input.system, input.cosPhi, formula)
+  if (bad) return bad
+  if (!(input.powerW > 0) || !(input.section > 0) || !(input.dropPct > 0) || !Number.isInteger(input.parallel) || input.parallel < 1) {
+    return invalid("Carga, calibre, paralelos y caída máxima tienen que ser válidos.", formula)
+  }
+  const gamma = gammaAt(input.metal, input.tempC)
+  if (gamma == null) return invalid("La temperatura de funcionamiento queda fuera del modelo del conductor.", formula)
+  const i = lineCurrent(input.system, input.voltage, input.powerW, input.cosPhi)
+  const cos = cosOf(input.system, input.cosPhi)
+  const dropV = (input.voltage * input.dropPct) / 100
+  const perM = (kDrop(input.system) * i * cos) / (gamma * input.parallel * input.section)
+  if (!(perM > 0)) return invalid("Con estos datos la caída por metro no es positiva.", formula)
+  return done(formula, [
+    { label: "Longitud máxima", value: dropV / perM, unit: "m", primary: true },
+    { label: "Corriente", value: i, unit: "A" },
+  ], {
+    notes: [`Hasta el ${input.dropPct} % de caída. γ a ${input.tempC} °C. Unipolar y multipolar no cambian esta fórmula resistiva.`],
+  })
+}
+
+export type FaultKind = "tn" | "tt" | "mono"
+
+export function maxLengthIsc(input: {
+  kind: FaultKind
+  voltage: number
+  ratedA: number
+  curve: "B" | "C" | "D"
+  immediateA: number | null
+  metal: Metal
+  phaseSection: number
+  phaseParallel: number
+  neutralSection: number
+  neutralParallel: number
+}): Outcome {
+  const formula = "L = U_bucle / (Ia · ρ · (1/(n_f·S_f) + 1/(n_n·S_n)))"
+  if (!(input.voltage > 0) || !(input.ratedA > 0) || !(input.phaseSection > 0) || !Number.isInteger(input.phaseParallel) || input.phaseParallel < 1) {
+    return invalid("Tensión, corriente nominal, sección de fase y paralelos tienen que ser válidos.", formula)
+  }
+  const usesNeutral = input.kind !== "tt"
+  if (usesNeutral && (!(input.neutralSection > 0) || !Number.isInteger(input.neutralParallel) || input.neutralParallel < 1)) {
+    return invalid("Sección y paralelos de neutro tienen que ser válidos.", formula)
+  }
+  const multiple = input.curve === "B" ? 5 : input.curve === "C" ? 10 : 20
+  const ia = input.immediateA != null && input.immediateA > 0 ? input.immediateA : input.ratedA * multiple
+  const gamma = gammaAt(input.metal, 70)
+  if (gamma == null) return missing("No se puede calcular la resistividad.", formula)
+  const rho = 1 / gamma
+  const uLoop = input.kind === "tn" ? input.voltage / Math.sqrt(3) : input.voltage
+  const rPerM =
+    input.kind === "tt"
+      ? rho * (2 / (input.phaseParallel * input.phaseSection))
+      : rho * (1 / (input.phaseParallel * input.phaseSection) + 1 / (input.neutralParallel * input.neutralSection))
+  const length = uLoop / (ia * rPerM)
+  const loop = input.kind === "tt" ? "Bucle fase-fase." : input.kind === "tn" ? "Bucle fase-neutro, con U/√3." : "Bucle fase-neutro, con la tensión indicada."
+  const iaNote =
+    input.immediateA != null && input.immediateA > 0
+      ? `Se usa la corriente de intervención inmediata indicada (${ia} A).`
+      : `Corriente inmediata vacía: curva ${input.curve} × ${multiple} sobre In, Ia = ${ia} A.`
+  return done(formula, [
+    { label: "Longitud máxima", value: length, unit: "m", primary: true },
+    { label: "Corriente de disparo inmediato", value: ia, unit: "A" },
+    { label: "Tensión del bucle", value: uLoop, unit: "V" },
+  ], {
+    notes: [
+      loop,
+      iaNote,
+      "Hipótesis: defecto franco, impedancia de la red y reactancia despreciadas, resistividad del conductor a 70 °C. Un conductor más frío permitiría más longitud.",
+      input.kind === "tt" ? "El neutro no entra en el bucle fase-fase." : "Entran la fase y el neutro, cada uno con sus paralelos.",
+    ],
+  })
+}
