@@ -22,6 +22,7 @@ export function ResultPanel({ outcome }: { outcome: Outcome }) {
   if (outcome.lines.length === 0 && outcome.badges.length === 0) return null
   return (
     <section className="result" aria-live="polite">
+      <p className="result-kicker">Resultados</p>
       {outcome.badges.map((badge) => (
         <p className="badge" key={badge}>
           {badge}
