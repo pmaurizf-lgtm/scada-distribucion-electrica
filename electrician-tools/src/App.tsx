@@ -17,6 +17,8 @@ import {
   SizingScreen,
   VoltageScreen,
 } from "./components/PrincipalScreens"
+import { ToolIcon } from "./components/ToolIcon"
+import { LangSwitch, useLang } from "./i18n/Lang"
 
 type Section = "principal" | "motor" | "conversion" | "recursos" | "patillaje" | "formulario" | "favoritos"
 
@@ -79,6 +81,7 @@ function Screen({ id }: { id: string }) {
 }
 
 export function App() {
+  const { t } = useLang()
   const [section, setSection] = useState<Section>("principal")
   const [screen, setScreen] = useState<string | null>(null)
   const current = ITEMS.find((item) => item.id === screen)
@@ -93,16 +96,20 @@ export function App() {
       {section === "principal" && screen == null ? (
         <>
           <header className="top">
-            <p className="eyebrow">Principal</p>
-            <h1>Cálculos eléctricos</h1>
-            <p>Fichas de obra. Lo que no tiene tabla normativa se queda en aviso, sin inventar amperios.</p>
+            <div className="top-row">
+              <p className="eyebrow">{t("Principal")}</p>
+              <LangSwitch />
+            </div>
+            <h1>{t("Cálculos eléctricos")}</h1>
+            <p>{t("Fichas de obra. Lo que no tiene tabla normativa se queda en aviso, sin inventar amperios.")}</p>
           </header>
           <ul className="tools">
             {ITEMS.map((item) => (
               <li key={item.id}>
                 <button type="button" onClick={() => setScreen(item.id)}>
-                  {item.soon ? <span className="tool-kicker">Próximamente</span> : <span className="tool-kicker">Cálculo</span>}
-                  <span className="tool-title">{item.title}</span>
+                  <ToolIcon id={item.id} />
+                  <span className="tool-title">{t(item.title)}</span>
+                  {item.soon ? <span className="tool-kicker">{t("Próximamente")}</span> : null}
                 </button>
               </li>
             ))}
@@ -114,14 +121,15 @@ export function App() {
         <>
           <header className="calc-bar">
             <button type="button" className="back" onClick={() => setScreen(null)}>
-              Volver
+              {t("Volver")}
             </button>
-            <h1>{current.title}</h1>
+            <h1>{t(current.title)}</h1>
+            <LangSwitch />
           </header>
           <p className="banner miss" role="status">
-            Próximamente.
+            {t("Próximamente.")}
           </p>
-          <p className="hint">Esta ficha se ve en el menú y no se calcula: no hay tabla ni fórmula cargada en este lote.</p>
+          <p className="hint">{t("Esta ficha se ve en el menú y no se calcula: no hay tabla ni fórmula cargada en este lote.")}</p>
         </>
       ) : null}
 
@@ -129,9 +137,10 @@ export function App() {
         <>
           <header className="calc-bar">
             <button type="button" className="back" onClick={() => setScreen(null)}>
-              Volver
+              {t("Volver")}
             </button>
-            <h1>{current.title}</h1>
+            <h1>{t(current.title)}</h1>
+            <LangSwitch />
           </header>
           <Screen id={current.id} />
         </>
@@ -140,8 +149,11 @@ export function App() {
       {section === "conversion" ? (
         <>
           <header className="top">
-            <p className="eyebrow">Conversión</p>
-            <h1>Unidades</h1>
+            <div className="top-row">
+              <p className="eyebrow">{t("Conversión")}</p>
+              <LangSwitch />
+            </div>
+            <h1>{t("Unidades")}</h1>
           </header>
           <ConverterScreen />
         </>
@@ -149,16 +161,19 @@ export function App() {
 
       {section !== "principal" && section !== "conversion" ? (
         <header className="top">
-          <p className="eyebrow">{NAV.find((item) => item.id === section)?.label}</p>
-          <h1>Llegará con la siguiente captura</h1>
-          <p>Esta sección se deja preparada y vacía. No invento fichas que todavía no se han visto.</p>
+          <div className="top-row">
+            <p className="eyebrow">{t(NAV.find((item) => item.id === section)?.label ?? "")}</p>
+            <LangSwitch />
+          </div>
+          <h1>{t("Llegará con la siguiente captura")}</h1>
+          <p>{t("Esta sección se deja preparada y vacía. No invento fichas que todavía no se han visto.")}</p>
         </header>
       ) : null}
 
-      <nav className="tabbar" aria-label="Secciones">
+      <nav className="tabbar" aria-label={t("Secciones")}>
         {NAV.map((item) => (
           <button key={item.id} type="button" aria-current={section === item.id ? "page" : undefined} onClick={() => openSection(item.id)}>
-            {item.label}
+            {t(item.label)}
           </button>
         ))}
       </nav>

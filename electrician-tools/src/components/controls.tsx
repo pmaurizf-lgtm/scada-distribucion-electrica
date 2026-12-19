@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react"
 import type { Outcome } from "../calc/outcome"
+import { useLang } from "../i18n/Lang"
 import { NumberField, SegmentField } from "./Fields"
 import { OutcomeBody } from "./ResultPanel"
 
@@ -12,11 +13,12 @@ export function CodeTabs<T extends string>({
   options: { id: T; label: string }[]
   onChange: (id: T) => void
 }) {
+  const { t } = useLang()
   return (
     <div className="std-tabs" role="tablist">
       {options.map((option) => (
         <button key={option.id} type="button" role="tab" aria-selected={value === option.id} onClick={() => onChange(option.id)}>
-          {option.label}
+          {t(option.label)}
         </button>
       ))}
     </div>
@@ -36,14 +38,15 @@ export function SelectField({
   options: { value: string; label: string }[]
   onChange: (value: string) => void
 }) {
+  const { t } = useLang()
   return (
     <div className="field">
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id}>{t(label)}</label>
       <div className="control">
         <select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
           {options.map((option) => (
             <option key={option.value} value={option.value}>
-              {option.label}
+              {t(option.label)}
             </option>
           ))}
         </select>
@@ -61,10 +64,11 @@ export function SwitchField({
   checked: boolean
   onChange: (checked: boolean) => void
 }) {
+  const { t } = useLang()
   return (
     <label className="switch">
       <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
-      <span>{label}</span>
+      <span>{t(label)}</span>
     </label>
   )
 }
@@ -95,6 +99,7 @@ export function GenericForm({
   notice?: string
   extra?: (values: Bag) => ReactNode
 }) {
+  const { t } = useLang()
   const [values, setValues] = useState<Bag>(initial)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
 
@@ -165,11 +170,11 @@ export function GenericForm({
       {extra ? extra(values) : null}
       {notice ? (
         <p className="banner miss" role="status">
-          {notice}
+          {t(notice)}
         </p>
       ) : null}
       <button className="calc-go" type="submit">
-        Calcular
+        {t("Calcular")}
       </button>
       {!notice && outcome ? <OutcomeBody outcome={outcome} /> : null}
     </form>

@@ -1,4 +1,8 @@
-const es = "es-ES"
+let locale = "es-ES"
+
+export function setNumberLocale(next: string) {
+  locale = next
+}
 
 export function formatQty(value: number): string {
   if (!Number.isFinite(value)) return "—"
@@ -9,7 +13,7 @@ export function formatQty(value: number): string {
   else if (abs >= 10) maxFrac = 3
   else if (abs >= 1) maxFrac = 3
   else if (abs >= 0.01) maxFrac = 4
-  return new Intl.NumberFormat(es, {
+  return new Intl.NumberFormat(locale, {
     maximumFractionDigits: maxFrac,
     useGrouping: true,
   }).format(value)

@@ -1,3 +1,4 @@
+import { useLang } from "../i18n/Lang"
 import type { Field, Values } from "../tools/types"
 
 export function NumberField({
@@ -17,10 +18,11 @@ export function NumberField({
   hint?: string
   onChange: (value: string) => void
 }) {
+  const { t } = useLang()
   const inputId = `f-${id}`
   return (
     <div className="field">
-      <label htmlFor={inputId}>{label}</label>
+      <label htmlFor={inputId}>{t(label)}</label>
       <div className="control">
         <input
           id={inputId}
@@ -33,7 +35,7 @@ export function NumberField({
         />
         {unit ? <span className="unit">{unit}</span> : null}
       </div>
-      {hint ? <p className="hint">{hint}</p> : null}
+      {hint ? <p className="hint">{t(hint)}</p> : null}
     </div>
   )
 }
@@ -51,11 +53,12 @@ export function SegmentField({
   options: { value: string; label: string }[]
   onChange: (value: string) => void
 }) {
+  const { t } = useLang()
   const labelId = `seg-${id}`
   return (
     <div className="field">
       <div className="seg-label" id={labelId}>
-        {label}
+        {t(label)}
       </div>
       <div className="seg" role="radiogroup" aria-labelledby={labelId}>
         {options.map((option) => (
@@ -66,7 +69,7 @@ export function SegmentField({
             aria-checked={value === option.value}
             onClick={() => onChange(option.value)}
           >
-            {option.label}
+            {t(option.label)}
           </button>
         ))}
       </div>

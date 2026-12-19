@@ -34,7 +34,13 @@ import {
 } from "../calc/northAmerica"
 import { invalid, missing, type Outcome } from "../calc/outcome"
 import { parseFactor, parseNum } from "../calc/parse"
+import { useLang } from "../i18n/Lang"
 import { CodeTabs, GenericForm, type Bag, type Spec } from "./controls"
+
+function TypesHint() {
+  const { t } = useLang()
+  return <p className="hint">{t("Tipos: TW, UF")}</p>
+}
 
 const SYSTEM: Spec = {
   kind: "seg",
@@ -385,7 +391,7 @@ export function SizingScreen() {
             { kind: "num", id: "max", label: "Tamaño máximo", unit: "kcmil", placeholder: "2000" },
             { kind: "switch", id: "same", label: "Todos los cables paralelos en un solo conducto" },
           ]}
-          extra={() => <p className="hint">Tipos: TW, UF</p>}
+          extra={() => <TypesHint />}
         />
       ) : null}
       {code === "cec" ? (
@@ -408,7 +414,7 @@ export function SizingScreen() {
             { kind: "num", id: "max", label: "Tamaño máximo", unit: "kcmil", placeholder: "2000" },
             { kind: "switch", id: "same", label: "Todos los cables paralelos en un solo conducto" },
           ]}
-          extra={() => <p className="hint">Tipos: TW, UF</p>}
+          extra={() => <TypesHint />}
         />
       ) : null}
     </>
@@ -502,7 +508,7 @@ export function CoordScreen() {
             { kind: "num", id: "max", label: "Tamaño máximo", unit: "kcmil", placeholder: "2000" },
             { kind: "switch", id: "same", label: "Todos los cables paralelos en un solo conducto" },
           ]}
-          extra={() => <p className="hint">Tipos: TW, UF</p>}
+          extra={() => <TypesHint />}
         />
       ) : null}
       {code === "cec" ? (
@@ -526,7 +532,7 @@ export function CoordScreen() {
             { kind: "num", id: "max", label: "Tamaño máximo", unit: "kcmil", placeholder: "2000" },
             { kind: "switch", id: "same", label: "Todos los cables paralelos en un solo conducto" },
           ]}
-          extra={() => <p className="hint">Tipos: TW, UF</p>}
+          extra={() => <TypesHint />}
         />
       ) : null}
     </>
@@ -605,7 +611,7 @@ export function InsulatedScreen() {
             { kind: "num", id: "parallel", label: "Paralelos", placeholder: "1" },
             { kind: "switch", id: "reduce", label: "Factor de reducción para cables paralelos" },
           ]}
-          extra={() => <p className="hint">Tipos: TW, UF</p>}
+          extra={() => <TypesHint />}
         />
       ) : null}
       {code === "cec" ? (
@@ -622,7 +628,7 @@ export function InsulatedScreen() {
             { kind: "num", id: "parallel", label: "Paralelos", placeholder: "1" },
             { kind: "switch", id: "reduce", label: "Factor de reducción para cables paralelos" },
           ]}
-          extra={() => <p className="hint">Tipos: TW, UF</p>}
+          extra={() => <TypesHint />}
         />
       ) : null}
     </>

@@ -25,6 +25,7 @@ import {
   cToF,
   cToK,
 } from "../calc/units"
+import { useLang } from "../i18n/Lang"
 import { NumberField, SegmentField } from "./Fields"
 import { Banner, Formula, ResultPanel } from "./ResultPanel"
 
@@ -65,6 +66,7 @@ function LinearResults({ units, amount, unitId }: { units: Unit[]; amount: strin
 }
 
 export function ConverterScreen() {
+  const { t } = useLang()
   const [cat, setCat] = useState<Cat>("v")
   const [amount, setAmount] = useState("")
   const [unitId, setUnitId] = useState("V")
@@ -100,10 +102,10 @@ export function ConverterScreen() {
         event.preventDefault()
       }}
     >
-      <div className="chips" role="tablist" aria-label="Magnitud">
+      <div className="chips" role="tablist" aria-label={t("Magnitud")}>
         {CATS.map((item) => (
           <button key={item.id} type="button" role="tab" aria-selected={cat === item.id} onClick={() => selectCat(item.id)}>
-            {item.label}
+            {t(item.label)}
           </button>
         ))}
       </div>
