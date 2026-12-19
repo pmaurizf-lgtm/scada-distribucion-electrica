@@ -2,9 +2,6 @@ import { gammaAt, type Metal } from "./materials"
 import { done, invalid, missing, type Outcome } from "./outcome"
 import { sinFromCos } from "./take"
 
-export const TABLE_PENDING =
-  "Tabla pendiente. No hay tabla normativa cargada para esta norma y no se inventan amperios."
-
 export type SystemId = "1" | "3" | "dc"
 
 function kPower(system: SystemId): number {

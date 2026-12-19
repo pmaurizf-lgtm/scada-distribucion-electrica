@@ -8,6 +8,7 @@ import {
   type MethodId,
   type SystemId,
 } from "../calc/iec60364"
+import { coordinateCei, insulatedCei, mineralCei } from "../calc/cei"
 import {
   activePower,
   apparentPower,
@@ -18,11 +19,19 @@ import {
   powerFactor,
   reactivePower,
   resistance,
-  TABLE_PENDING,
   voltageDrop,
   voltageFrom,
   type FaultKind,
 } from "../calc/linecalcs"
+import {
+  bareCec,
+  bareNec,
+  coordinateRaceway,
+  insulatedNa,
+  sizeRaceway,
+  type NaCode,
+  type NaSystem,
+} from "../calc/northAmerica"
 import { invalid, missing, type Outcome } from "../calc/outcome"
 import { parseFactor, parseNum } from "../calc/parse"
 import { CodeTabs, GenericForm, type Bag, type Spec } from "./controls"
@@ -87,6 +96,150 @@ function runSize(v: Bag): Outcome {
     maxSection: max,
     parallelSameConduit: v.same !== "0",
     allowSmall: v.small === "1",
+  })
+}
+
+function naSystem(value: string): NaSystem {
+  return value === "3" || value === "dc" ? value : "1"
+}
+
+function wattsOrZero(raw: string | undefined): number | null {
+  if (raw == null || raw.trim() === "") return 0
+  return parseNum(raw)
+}
+
+function runNaSize(code: NaCode, v: Bag, withLength: boolean): Outcome {
+  const voltage = parseNum(v.u)
+  const continuousW = wattsOrZero(v.cont)
+  const noncontinuousW = wattsOrZero(v.non)
+  const cos = v.system === "dc" ? 1 : parseFactor(v.cos)
+  const length = withLength ? parseNum(v.l) : null
+  const drop = withLength ? parseNum(v.drop) : null
+  const max = parseNum(v.max)
+  if (voltage == null || continuousW == null || noncontinuousW == null || cos == null || max == null) return miss("Iz")
+  if (withLength && (length == null || drop == null)) return miss("Iz")
+  return sizeRaceway({
+    code,
+    system: naSystem(v.system),
+    voltage,
+    continuousW,
+    noncontinuousW,
+    cosPhi: cos,
+    lengthM: length,
+    dropPct: drop,
+    ambient: v.ambient,
+    count: v.count,
+    maxKcmil: max,
+    sameConduit: v.same !== "0",
+    rating: "80",
+    pickDevice: false,
+  })
+}
+
+function runNaCoord(code: NaCode, v: Bag): Outcome {
+  const voltage = parseNum(v.u)
+  const continuousW = wattsOrZero(v.cont)
+  const noncontinuousW = wattsOrZero(v.non)
+  const cos = v.system === "dc" ? 1 : parseFactor(v.cos)
+  const max = parseNum(v.max)
+  if (voltage == null || continuousW == null || noncontinuousW == null || cos == null || max == null) return miss("coordinación")
+  return coordinateRaceway({
+    code,
+    system: naSystem(v.system),
+    voltage,
+    continuousW,
+    noncontinuousW,
+    cosPhi: cos,
+    lengthM: null,
+    dropPct: null,
+    ambient: v.ambient,
+    count: v.count,
+    maxKcmil: max,
+    sameConduit: v.same !== "0",
+    rating: v.rating === "100" ? "100" : "80",
+    pickDevice: true,
+  })
+}
+
+function runNaInsulated(code: NaCode, v: Bag): Outcome {
+  const parallel = parseNum(v.parallel)
+  if (parallel == null) return miss("Iz")
+  return insulatedNa({
+    code,
+    sizeId: v.section,
+    ambient: v.ambient,
+    count: v.count,
+    parallel,
+    reduceParallels: v.reduce !== "0",
+  })
+}
+
+function runCeiInsulated(v: Bag): Outcome {
+  const section = parseNum(v.section)
+  const ambient = parseNum(v.ambient)
+  const parallel = parseNum(v.parallel)
+  const circuits = parseNum(v.circuits)
+  if (section == null || ambient == null || parallel == null || circuits == null) return miss("Iz")
+  return insulatedCei({
+    method: v.method,
+    metal: v.metal,
+    insulation: v.insul,
+    section,
+    ambientC: ambient,
+    loaded: v.loaded === "3" ? 3 : 2,
+    parallel,
+    circuits,
+    reduceParallels: v.reduce !== "0",
+  })
+}
+
+function runCeiMineral(v: Bag): Outcome {
+  const section = parseNum(v.section)
+  const ambient = parseNum(v.ambient)
+  const parallel = parseNum(v.parallel)
+  const circuits = parseNum(v.circuits)
+  if (section == null || ambient == null || parallel == null || circuits == null) return miss("Iz mineral")
+  return mineralCei({
+    method: v.method,
+    kind: v.kind,
+    series: v.series,
+    section,
+    loaded: v.loaded,
+    ambientC: ambient,
+    parallel,
+    circuits,
+  })
+}
+
+function runCeiCoord(v: Bag): Outcome {
+  const voltage = parseNum(v.u)
+  const power = parseNum(v.p)
+  const cos = cosOf(v)
+  const length = parseNum(v.l)
+  const drop = parseNum(v.drop)
+  const ambient = parseNum(v.ambient)
+  const circuits = parseNum(v.circuits)
+  const max = parseNum(v.max)
+  const increase = parseNum(v.increase)
+  if (voltage == null || power == null || cos == null || length == null || drop == null || ambient == null || circuits == null || max == null || increase == null) {
+    return miss("coordinación")
+  }
+  return coordinateCei({
+    system: systemOf(v.system),
+    voltage,
+    powerW: v.punit === "kW" ? power * 1000 : power,
+    cosPhi: cos,
+    lengthM: length,
+    dropPct: drop,
+    method: v.method,
+    ambientC: ambient,
+    metal: v.metal,
+    insulation: v.insul,
+    circuits,
+    maxSection: max,
+    sameConduit: v.same !== "0",
+    increasePct: increase,
+    device: v.device === "fuse" ? "fuse" : "mcb",
   })
 }
 
@@ -214,7 +367,7 @@ export function SizingScreen() {
       ) : null}
       {code === "nec" ? (
         <GenericForm
-          notice={TABLE_PENDING}
+          run={(v) => runNaSize("nec", v, true)}
           initial={{ system: "1", u: "", cont: "", non: "", cos: "0,9", l: "", drop: "4", install: "race", ambient: "26-30", metal: "cu", temp: "60", count: "lt4", max: "2000", same: "1" }}
           fields={[
             SYSTEM,
@@ -237,7 +390,7 @@ export function SizingScreen() {
       ) : null}
       {code === "cec" ? (
         <GenericForm
-          notice={TABLE_PENDING}
+          run={(v) => runNaSize("cec", v, true)}
           initial={{ system: "1", u: "", cont: "", non: "", cos: "0,9", l: "", drop: "4", install: "race", ambient: "26-30", metal: "cu", temp: "60", count: "1-3", max: "2000", same: "1" }}
           fields={[
             SYSTEM,
@@ -317,7 +470,7 @@ export function CoordScreen() {
       {code === "iec" ? <GenericForm initial={coordInitial} fields={coordBase} run={runCoord} /> : null}
       {code === "cei" ? (
         <GenericForm
-          notice={TABLE_PENDING}
+          run={runCeiCoord}
           initial={{ ...coordInitial, method: "1", max: "240" }}
           fields={coordBase.map((field) =>
             field.id === "method"
@@ -330,7 +483,7 @@ export function CoordScreen() {
       ) : null}
       {code === "nec" ? (
         <GenericForm
-          notice={TABLE_PENDING}
+          run={(v) => runNaCoord("nec", v)}
           initial={{ system: "1", u: "", cont: "", non: "", cos: "0,9", install: "race", ambient: "26-30", metal: "cu", temp: "60", count: "lt4", drop: "4", device: "mcb", rating: "80", max: "2000", same: "1" }}
           fields={[
             SYSTEM,
@@ -354,7 +507,7 @@ export function CoordScreen() {
       ) : null}
       {code === "cec" ? (
         <GenericForm
-          notice={TABLE_PENDING}
+          run={(v) => runNaCoord("cec", v)}
           initial={{ system: "1", u: "", cont: "", non: "", cos: "0,9", install: "race", ambient: "26-30", metal: "cu", temp: "60", count: "1-3", drop: "4", device: "mcb", rating: "80", max: "2000", same: "1" }}
           fields={[
             SYSTEM,
@@ -423,7 +576,7 @@ export function InsulatedScreen() {
       ) : null}
       {code === "cei" ? (
         <GenericForm
-          notice={TABLE_PENDING}
+          run={runCeiInsulated}
           initial={{ method: "1", metal: "cu", insul: "pvc", section: "1.5", ambient: "30", loaded: "2", parallel: "1", circuits: "1", reduce: "1" }}
           fields={[
             { kind: "sel", id: "method", label: "Tipo de instalación", options: [{ value: "1", label: "1 Unipolar" }] },
@@ -440,7 +593,7 @@ export function InsulatedScreen() {
       ) : null}
       {code === "nec" ? (
         <GenericForm
-          notice={TABLE_PENDING}
+          run={(v) => runNaInsulated("nec", v)}
           initial={{ install: "race", section: "14", temp: "60", metal: "cu", ambient: "26-30", count: "lt4", parallel: "1", reduce: "1" }}
           fields={[
             { kind: "sel", id: "install", label: "Tipo de instalación", options: [{ value: "race", label: "En canaleta, en conducto o enterrado" }] },
@@ -457,7 +610,7 @@ export function InsulatedScreen() {
       ) : null}
       {code === "cec" ? (
         <GenericForm
-          notice={TABLE_PENDING}
+          run={(v) => runNaInsulated("cec", v)}
           initial={{ install: "race", section: "14", temp: "60", metal: "cu", ambient: "26-30", count: "1-3", parallel: "1", reduce: "1" }}
           fields={[
             { kind: "sel", id: "install", label: "Tipo de instalación", options: [{ value: "race", label: "En canaleta o en conducto" }] },
@@ -522,7 +675,7 @@ export function MineralScreen() {
       ) : null}
       {code === "cei" ? (
         <GenericForm
-          notice={TABLE_PENDING}
+          run={runCeiMineral}
           initial={{ method: "11", kind: "pvc", series: "750", section: "1.5", loaded: "2", parallel: "1", ambient: "30", circuits: "1" }}
           fields={[
             { kind: "sel", id: "method", label: "Tipo de instalación", options: [{ value: "11", label: "11 Unipolar" }] },
@@ -538,7 +691,11 @@ export function MineralScreen() {
       ) : null}
       {code === "nec" ? (
         <GenericForm
-          notice={TABLE_PENDING}
+          run={(v) => {
+            const parallel = parseNum(v.parallel)
+            if (parallel == null) return miss("Iz")
+            return bareNec({ sizeId: v.section, ambient: v.ambient, parallel })
+          }}
           initial={{ install: "air", metal: "cu", kind: "bare", section: "8", parallel: "1", ambient: "36-40", count: "lt4" }}
           fields={[
             { kind: "sel", id: "install", label: "Tipo de instalación", options: [{ value: "air", label: "Al aire libre" }] },
@@ -553,7 +710,7 @@ export function MineralScreen() {
       ) : null}
       {code === "cec" ? (
         <GenericForm
-          notice={TABLE_PENDING}
+          run={() => bareCec()}
           initial={{ install: "air", kind: "bare", metal: "cu", section: "8", parallel: "1", ambient: "40" }}
           fields={[
             { kind: "sel", id: "install", label: "Tipo de instalación", options: [{ value: "air", label: "Al aire libre" }] },

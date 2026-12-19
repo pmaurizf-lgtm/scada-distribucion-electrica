@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { groupingFactor, insulatedCapacity, mineralCapacity, sizeCable, tableCurrent, temperatureFactor, coordinateCable } from "../src/calc/iec60364"
-import { activePower, apparentPower, impedance, maxLengthIsc, powerFactor, resistance, TABLE_PENDING } from "../src/calc/linecalcs"
+import { coordinateCei, insulatedCei, mineralCei } from "../src/calc/cei"
+import { activePower, apparentPower, impedance, maxLengthIsc, powerFactor, resistance } from "../src/calc/linecalcs"
+import { bareCec, bareNec, coordinateRaceway, insulatedNa, sizeRaceway } from "../src/calc/northAmerica"
 import { gammaAt } from "../src/calc/materials"
 
 function line(outcome: { lines: { label: string; unit: string; value: number }[] }, label: string, unit: string) {
@@ -151,9 +153,123 @@ describe("fichas de línea", () => {
     expect(line(out, "Longitud máxima", "m")).toBeCloseTo(expected, 4)
     expect(line(out, "Corriente de disparo inmediato", "A")).toBe(80)
   })
+})
 
-  it("deja NEC, CEC y CEI en aviso, sin amperios", () => {
-    expect(TABLE_PENDING.toLowerCase()).toContain("tabla pendiente")
-    expect(TABLE_PENDING.toLowerCase()).not.toContain("15 a")
+describe("NEC, CEC y CEI con celdas citadas", () => {
+  it("NEC: 14 AWG a 60 °C da 15 A y el desnudo 8 AWG da 98 A", () => {
+    const insulated = insulatedNa({ code: "nec", sizeId: "14", ambient: "26-30", count: "lt4", parallel: 1, reduceParallels: false })
+    expect(insulated.status).toBe("ok")
+    expect(line(insulated, "Iz de tabla", "A")).toBe(15)
+    const bare = bareNec({ sizeId: "8", ambient: "36-40", parallel: 1 })
+    expect(line(bare, "Iz", "A")).toBe(98)
+    const missing = bareNec({ sizeId: "14", ambient: "36-40", parallel: 1 })
+    expect(missing.status).toBe("invalid")
+    expect(missing.lines).toHaveLength(0)
+  })
+
+  it("CEC: Table 2 da 15 A en 14 AWG y la coordinación aplica el 80 %", () => {
+    const insulated = insulatedNa({ code: "cec", sizeId: "14", ambient: "26-30", count: "1-3", parallel: 1, reduceParallels: false })
+    expect(line(insulated, "Iz corregida", "A")).toBe(15)
+    const coord = coordinateRaceway({
+      code: "cec",
+      system: "1",
+      voltage: 120,
+      continuousW: 1200,
+      noncontinuousW: 0,
+      cosPhi: 1,
+      lengthM: null,
+      dropPct: null,
+      ambient: "26-30",
+      count: "1-3",
+      maxKcmil: 2000,
+      sameConduit: true,
+      rating: "80",
+      pickDevice: true,
+    })
+    expect(coord.status).toBe("ok")
+    expect(line(coord, "Corriente de cálculo", "A")).toBeCloseTo(12.5, 5)
+    expect(line(coord, "In", "A")).toBe(15)
+    expect(bareCec().status).toBe("invalid")
+    expect(bareCec().lines).toHaveLength(0)
+  })
+
+  it("CEI: 1,5 mm² pose 1 da 14,5 A y el mineral pose 11 da 25 A", () => {
+    const insulated = insulatedCei({
+      method: "1",
+      metal: "cu",
+      insulation: "pvc",
+      section: 1.5,
+      ambientC: 30,
+      loaded: 2,
+      parallel: 1,
+      circuits: 1,
+      reduceParallels: true,
+    })
+    expect(line(insulated, "Iz de tabla", "A")).toBe(14.5)
+    const mineral = mineralCei({
+      method: "11",
+      kind: "pvc",
+      series: "750",
+      section: 1.5,
+      loaded: "2",
+      ambientC: 30,
+      parallel: 1,
+      circuits: 1,
+    })
+    expect(line(mineral, "Iz de tabla", "A")).toBe(25)
+    const missing = insulatedCei({
+      method: "1",
+      metal: "cu",
+      insulation: "pvc",
+      section: 1,
+      ambientC: 30,
+      loaded: 2,
+      parallel: 1,
+      circuits: 1,
+      reduceParallels: true,
+    })
+    expect(missing.status).toBe("invalid")
+    expect(missing.lines).toHaveLength(0)
+    const xlpe = coordinateCei({
+      system: "1",
+      voltage: 230,
+      powerW: 2000,
+      cosPhi: 0.9,
+      lengthM: 10,
+      dropPct: 4,
+      method: "1",
+      ambientC: 30,
+      metal: "cu",
+      insulation: "xlpe",
+      circuits: 1,
+      maxSection: 240,
+      sameConduit: true,
+      increasePct: 0,
+      device: "mcb",
+    })
+    expect(xlpe.status).toBe("invalid")
+  })
+
+  it("NEC dimensiona con el 125 % de la carga continua", () => {
+    const sized = sizeRaceway({
+      code: "nec",
+      system: "1",
+      voltage: 120,
+      continuousW: 1440,
+      noncontinuousW: 0,
+      cosPhi: 1,
+      lengthM: 5,
+      dropPct: 5,
+      ambient: "26-30",
+      count: "lt4",
+      maxKcmil: 2000,
+      sameConduit: true,
+      rating: "80",
+      pickDevice: false,
+    })
+    expect(sized.status).toBe("ok")
+    expect(line(sized, "Corriente de cálculo", "A")).toBeCloseTo(15, 5)
+    expect(sized.badges[0]).toBe("14 AWG")
+    expect(line(sized, "Ampacidad de tabla", "A")).toBe(15)
   })
 })
