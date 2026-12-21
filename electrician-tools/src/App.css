@@ -370,8 +370,8 @@ button { cursor: pointer; }
 .tools button:active { transform: translateY(1px); }
 
 .tool-icon {
-  width: 42px;
-  height: 42px;
+  width: 46px;
+  height: 46px;
   color: var(--green);
 }
 

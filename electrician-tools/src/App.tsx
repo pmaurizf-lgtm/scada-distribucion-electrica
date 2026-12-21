@@ -66,14 +66,14 @@ function Existing({ id }: { id: string }) {
   return null
 }
 
-function Menu({ items, onOpen }: { items: CatalogItem[]; onOpen: (id: string) => void }) {
+function Menu({ items, section, onOpen }: { items: CatalogItem[]; section: SectionId; onOpen: (id: string) => void }) {
   const { t } = useLang()
   return (
     <ul className="tools">
       {items.map((item) => (
         <li key={item.id}>
           <button type="button" onClick={() => onOpen(item.id)}>
-            <ToolIcon id={item.id} />
+            <ToolIcon section={section} id={item.id} />
             <span className="tool-title">{t(item.title)}</span>
             {item.kind === "ref" ? <span className="tool-kicker">{t(item.notice ? "Aviso" : "Referencia")}</span> : null}
           </button>
@@ -153,12 +153,12 @@ export function App() {
             favItems.length === 0 ? (
               <p className="hint">{t("La lista de favoritos está vacía.")}</p>
             ) : (
-              <Menu items={favItems} onOpen={setScreen} />
+              <Menu items={favItems} section="favoritos" onOpen={setScreen} />
             )
           ) : section === "formulario" ? (
-            <Menu items={formulaItems} onOpen={setScreen} />
+            <Menu items={formulaItems} section="formulario" onOpen={setScreen} />
           ) : (
-            <Menu items={itemsFor(section)} onOpen={setScreen} />
+            <Menu items={itemsFor(section)} section={section} onOpen={setScreen} />
           )}
         </>
       ) : (
