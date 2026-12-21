@@ -4,7 +4,7 @@ PWA móvil, en español de España, para cálculos de obra y cambio de unidades.
 
 Es un proyecto aparte del unifilar SCADA. No usa sus pantallas ni sus datos.
 
-La referencia funcional es **Cálculos eléctricos** / **Electrical Calculations**, de Egal Net di Ettore Gallina (iOS, Mac y Android). El listado se contrastó con la [web del autor](https://www.egalnetsoftwares.com/apps/electrical_calculations/) (versión de escritorio 11.2.2) y con la ficha de la [App Store en España](https://apps.apple.com/es/app/c%C3%A1lculos-el%C3%A9ctricos/id993232048). Aquí hay una selección práctica con fórmulas de taller, no las más de 200 fichas, tablas normativas completas ni patillajes de esa app.
+La referencia funcional es **Cálculos eléctricos** / **Electrical Calculations**, de Egal Net di Ettore Gallina. El menú recoge las fichas vistas en Principal, Motor, Conversión, Recursos, Patillaje y Formulario. Las fórmulas son las transcritas de la pestaña Formulario. Una tabla normativa solo entra si hay celdas citadas; si no, la ficha avisa y no inventa amperios. No se copian tablas enteras de esa app.
 
 ## Arranque
 
@@ -75,7 +75,11 @@ Esas conversiones están en la web de Gallina: voltage RMS and peak, power, ener
 
 ## Lista Principal
 
-La pantalla de inicio sigue el menú Principal de Cálculos eléctricos. IEC (UNE-HD 60364-5-52) calcula con las tablas B.52.2 a B.52.13 y, en aislamiento mineral, B.52.6 a B.52.9: solo celdas publicadas. NEC, CEC y CEI calculan con las celdas citadas abajo. Si la sección, la temperatura o el método no está en esa fuente, la ficha avisa y no inventa amperios. Barras, bandejas, dispositivos, protección al cortocircuito, K²S², corriente de empleo, reactancia, impedancia desde R y X y corrección del factor de potencia están visibles como «Próximamente».
+La pantalla de inicio sigue el menú Principal de Cálculos eléctricos, en dos columnas. IEC (UNE-HD 60364-5-52) calcula con las tablas B.52.2 a B.52.13 y, en aislamiento mineral, B.52.6 a B.52.9: solo celdas publicadas. NEC, CEC y CEI calculan con las celdas citadas abajo. Si la sección, la temperatura o el método no está en esa fuente, la ficha avisa y no inventa amperios.
+
+Calculan, con la fórmula transcrita y datos que escribe quien usa la ficha: barras, dispositivos (In e Iz de entrada), protección al cortocircuito, K²S² (K de IEC 60364-4-43 ya citado, o K escrito; CEI pide K), corriente de empleo, reactancia, impedancia desde R y X, corrección del factor de potencia, transformador MT/BT, condensador a otra tensión, tierra, cortocircuitos, R/X/Z, temperatura del cable, pérdidas, neutro, cargas distribuidas, sumas, resonancia, divisores, Zener, resistencia de caída y de LED, batería, transformador, antena, sensores PT/NI/CU/NTC, Joule, riesgo SPD, y las fichas de Motor salvo la corriente NEC y los esquemas. Formulario muestra las 67 entradas transcritas.
+
+Quedan en aviso o referencia, sin tabla inventada: conductos y bandejas, códigos de color y SMD, fusibles, CCTV, señales analógicas, alumbrado de emergencia, corriente a plena carga NEC, esquemas y clases del motor, SWG, y los recursos y patillajes sin fuente citada. La tabla AWG es la que ya estaba en esta app.
 
 ## Fuentes de NEC, CEC y CEI
 
@@ -116,18 +120,12 @@ Solo se usan celdas leídas en estas reproducciones. No se copian amperios de un
 
 La caída de NEC, CEC y CEI usa `ΔU = k · L · I · cos φ / (γ · n · S)` y la conductividad de esta app (cobre 56 a 20 °C). NEC y CEC toman γ a 60 °C; CEI, a 70 °C. La sección AWG es la geométrica, mm² = kcmil × 0,5067. No es una tabla de resistencia del Chapter 9 ni de UNEL 35023. La coordinación NEC y CEC no pide longitud: no comprueba la caída.
 
-## Documentado en Gallina y no incluido
+## Avisos que siguen abiertos
 
-La función existe en su catálogo, pero aquí no está porque hace falta su base de tablas o la fórmula no está publicada:
-
-- Tubos, bandejas, embarrados y las fichas marcadas como próximamente en el menú.
-- Caída y sección con cargas repartidas, corriente mínima de cortocircuito según IEC 60909 y el modelo de temperatura del cable. La longitud por disparo magnético de esta PWA es una hipótesis de bucle resistivo, no un cálculo IEC 60909.
-- Corrección del factor de potencia específica de transformadores MT/BT.
-- Corriente de plena carga NEC, paso de motor trifásico a monofásico y condensador de motor monofásico (constan el nombre, no la fórmula).
-- Esquemas de bornes, marcado de terminales y clases de aislamiento del motor.
-- Códigos de color, SMD, fusibles, LED, Zener, antena, CCTV, termopares y señales analógicas.
-- Tablas y patillajes: curvas, IP/IK, ATEX, símbolos, clavijas, conectores y pines (RJ-45, USB, HDMI, etc.).
-- Conversiones que no son del día a día en esta selección: SWG, presión, Gauss/Tesla, par en otras unidades, bytes, ángulos geométricos y m/s a partir de rpm (haría falta el radio).
-- Informes PDF.
+- Conductos y bandejas: no hay fórmula transcrita ni tabla de llenado citada.
+- K de CEI, corriente a plena carga NEC, SWG, códigos de color, caída unitaria, dimensiones de cable, IP/IK, ATEX y patillajes: la ficha está y avisa. No se inventan amperios ni pines.
+- Termopares: la fórmula nombra ci, pero los coeficientes no están transcritos.
+- El cortocircuito mínimo y la longitud por Isc no aplican la tabla de reducción por reactancia, que no se copió.
+- No hay GPS, fotovoltaica, selección de tubería ni luminosidad. Diámetros de tubería queda como aviso, sin tabla.
 
 Los coeficientes internos de la app de Gallina no son públicos. Los números de esta PWA siguen las fórmulas citadas arriba; no son una copia certificada de su motor ni sustituyen al REBT, a la IEC o al proyecto.

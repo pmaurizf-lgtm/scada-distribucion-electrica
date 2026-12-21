@@ -1,5 +1,4 @@
-import { useState } from "react"
-import { ConverterScreen } from "./components/ConverterScreen"
+import { useMemo, useState } from "react"
 import {
   ActiveScreen,
   ApparentScreen,
@@ -17,41 +16,13 @@ import {
   SizingScreen,
   VoltageScreen,
 } from "./components/PrincipalScreens"
+import { AwgTable, SheetView } from "./components/SheetView"
 import { ToolIcon } from "./components/ToolIcon"
+import { FORMULAS } from "./data/formulas"
+import { findItem, itemsFor, PRINCIPAL, MOTOR, CONVERSION, RESOURCES, PINOUTS, type CatalogItem, type SectionId } from "./data/catalog"
 import { LangSwitch, useLang } from "./i18n/Lang"
 
-type Section = "principal" | "motor" | "conversion" | "recursos" | "patillaje" | "formulario" | "favoritos"
-
-type Item = { id: string; title: string; soon?: boolean }
-
-const ITEMS: Item[] = [
-  { id: "sizing", title: "Dimensionamiento de conductores" },
-  { id: "coord", title: "Dimensionamiento de conductores y coordinación del dispositivo de protección" },
-  { id: "drop", title: "Cálculo de caída de tensión" },
-  { id: "current", title: "Cálculo de la corriente" },
-  { id: "voltage", title: "Cálculo de la tensión" },
-  { id: "active", title: "Cálculo de la potencia activa" },
-  { id: "apparent", title: "Cálculo de la potencia aparente" },
-  { id: "reactive", title: "Cálculo de la potencia reactiva" },
-  { id: "pf", title: "Cálculo del factor de potencia" },
-  { id: "resistance", title: "Cálculo de la resistencia" },
-  { id: "impedance", title: "Cálculo de la impedancia" },
-  { id: "lmax", title: "Longitud máxima del cable (ΔV)" },
-  { id: "lisc", title: "Longitud máxima del cable (Isc)" },
-  { id: "insulated", title: "Capacidad de corriente de conductores aislados" },
-  { id: "mineral", title: "Conductores desnudos o de aislamiento mineral" },
-  { id: "bus", title: "Barras colectoras", soon: true },
-  { id: "tray", title: "Dimensionamiento de conductos y bandejas", soon: true },
-  { id: "devices", title: "Dimensionamiento de dispositivos", soon: true },
-  { id: "scable", title: "Protección de cables contra cortocircuitos", soon: true },
-  { id: "k2s2", title: "Energía específica K²S²", soon: true },
-  { id: "ib", title: "Corriente de empleo", soon: true },
-  { id: "reactance", title: "Reactancia", soon: true },
-  { id: "zrx", title: "Impedancia desde R y X", soon: true },
-  { id: "pfc", title: "Corrección del factor de potencia", soon: true },
-]
-
-const NAV: { id: Section; label: string }[] = [
+const NAV: { id: SectionId; label: string }[] = [
   { id: "principal", label: "Principal" },
   { id: "motor", label: "Motor" },
   { id: "conversion", label: "Conversión" },
@@ -61,7 +32,19 @@ const NAV: { id: Section; label: string }[] = [
   { id: "favoritos", label: "Favoritos" },
 ]
 
-function Screen({ id }: { id: string }) {
+const FAV_KEY = "electrician-favs"
+
+function readFavs(): string[] {
+  try {
+    const raw = localStorage.getItem(FAV_KEY)
+    const parsed = raw ? (JSON.parse(raw) as unknown) : []
+    return Array.isArray(parsed) ? parsed.filter((item) => typeof item === "string") : []
+  } catch {
+    return []
+  }
+}
+
+function Existing({ id }: { id: string }) {
   if (id === "sizing") return <SizingScreen />
   if (id === "coord") return <CoordScreen />
   if (id === "drop") return <DropScreen />
@@ -80,95 +63,143 @@ function Screen({ id }: { id: string }) {
   return null
 }
 
+function Menu({ items, onOpen }: { items: CatalogItem[]; onOpen: (id: string) => void }) {
+  const { t } = useLang()
+  return (
+    <ul className="tools">
+      {items.map((item) => (
+        <li key={item.id}>
+          <button type="button" onClick={() => onOpen(item.id)}>
+            <ToolIcon id={item.id} />
+            <span className="tool-title">{t(item.title)}</span>
+            {item.kind === "ref" ? <span className="tool-kicker">{t(item.notice ? "Aviso" : "Referencia")}</span> : null}
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export function App() {
   const { t } = useLang()
-  const [section, setSection] = useState<Section>("principal")
+  const [section, setSection] = useState<SectionId>("principal")
   const [screen, setScreen] = useState<string | null>(null)
-  const current = ITEMS.find((item) => item.id === screen)
+  const [favs, setFavs] = useState<string[]>(() => readFavs())
 
-  function openSection(id: Section) {
+  const formulaItems: CatalogItem[] = useMemo(
+    () => FORMULAS.map((entry) => ({ id: entry.id, title: entry.title, kind: "formula" as const })),
+    [],
+  )
+
+  const favItems = useMemo(() => {
+    const all = [...PRINCIPAL, ...MOTOR, ...CONVERSION, ...RESOURCES, ...PINOUTS, ...formulaItems]
+    return favs
+      .map((key) => {
+        const [sec, id] = key.split(":")
+        const item = all.find((entry) => entry.id === id)
+        return item ? { ...item, id: key, title: item.title, section: sec } : null
+      })
+      .filter((item): item is CatalogItem & { section: string } => item != null)
+  }, [favs, formulaItems])
+
+  function openSection(id: SectionId) {
     setSection(id)
     setScreen(null)
   }
 
+  function toggleFav(key: string) {
+    setFavs((current) => {
+      const next = current.includes(key) ? current.filter((item) => item !== key) : [...current, key]
+      try {
+        localStorage.setItem(FAV_KEY, JSON.stringify(next))
+      } catch {
+        /* private mode */
+      }
+      return next
+    })
+  }
+
+  const favKey = screen ? `${section}:${screen}` : ""
+  const current =
+    section === "formulario"
+      ? formulaItems.find((item) => item.id === screen)
+      : section === "favoritos" && screen
+        ? favItems.find((item) => item.id === screen)
+        : screen
+          ? findItem(section, screen)
+          : undefined
+
+  const openSectionId = (section === "favoritos" && screen?.includes(":") ? (screen.split(":")[0] as SectionId) : section) 
+  const openId = section === "favoritos" && screen?.includes(":") ? screen.split(":")[1] : screen
+  const opened = openId ? (openSectionId === "formulario" ? formulaItems.find((item) => item.id === openId) : findItem(openSectionId, openId)) : undefined
+  const formula = openId ? FORMULAS.find((entry) => entry.id === openId) : undefined
+
   return (
     <div className="app has-tabs">
-      {section === "principal" && screen == null ? (
+      {screen == null ? (
         <>
           <header className="top">
             <div className="top-row">
-              <p className="eyebrow">{t("Principal")}</p>
+              <p className="eyebrow">{t(NAV.find((item) => item.id === section)?.label ?? "")}</p>
               <LangSwitch />
             </div>
             <h1>{t("Cálculos eléctricos")}</h1>
             <p>{t("Fichas de obra. Lo que no tiene tabla normativa se queda en aviso, sin inventar amperios.")}</p>
           </header>
-          <ul className="tools">
-            {ITEMS.map((item) => (
-              <li key={item.id}>
-                <button type="button" onClick={() => setScreen(item.id)}>
-                  <ToolIcon id={item.id} />
-                  <span className="tool-title">{t(item.title)}</span>
-                  {item.soon ? <span className="tool-kicker">{t("Próximamente")}</span> : null}
-                </button>
-              </li>
-            ))}
-          </ul>
+          {section === "favoritos" ? (
+            favItems.length === 0 ? (
+              <p className="hint">{t("La lista de favoritos está vacía.")}</p>
+            ) : (
+              <Menu items={favItems} onOpen={setScreen} />
+            )
+          ) : section === "formulario" ? (
+            <Menu items={formulaItems} onOpen={setScreen} />
+          ) : (
+            <Menu items={itemsFor(section)} onOpen={setScreen} />
+          )}
         </>
-      ) : null}
-
-      {section === "principal" && current?.soon ? (
+      ) : (
         <>
           <header className="calc-bar">
-            <button type="button" className="back" onClick={() => setScreen(null)}>
-              {t("Volver")}
-            </button>
-            <h1>{t(current.title)}</h1>
-            <LangSwitch />
-          </header>
-          <p className="banner miss" role="status">
-            {t("Próximamente.")}
-          </p>
-          <p className="hint">{t("Esta ficha se ve en el menú y no se calcula: no hay tabla ni fórmula cargada en este lote.")}</p>
-        </>
-      ) : null}
-
-      {section === "principal" && current && !current.soon ? (
-        <>
-          <header className="calc-bar">
-            <button type="button" className="back" onClick={() => setScreen(null)}>
-              {t("Volver")}
-            </button>
-            <h1>{t(current.title)}</h1>
-            <LangSwitch />
-          </header>
-          <Screen id={current.id} />
-        </>
-      ) : null}
-
-      {section === "conversion" ? (
-        <>
-          <header className="top">
-            <div className="top-row">
-              <p className="eyebrow">{t("Conversión")}</p>
+            <div className="calc-bar-row">
+              <button type="button" className="back" onClick={() => setScreen(null)}>
+                {t("Volver")}
+              </button>
+              <button type="button" className="fav" aria-pressed={favs.includes(section === "favoritos" ? screen : favKey)} onClick={() => toggleFav(section === "favoritos" ? screen : favKey)}>
+                {favs.includes(section === "favoritos" ? screen : favKey) ? "★" : "☆"}
+              </button>
               <LangSwitch />
             </div>
-            <h1>{t("Unidades")}</h1>
+            <h1>{t(opened?.title ?? current?.title ?? "")}</h1>
           </header>
-          <ConverterScreen />
+          {opened?.kind === "existing" && openId ? <Existing id={openId} /> : null}
+          {opened?.kind === "calc" && openId ? <SheetView id={openId === "ctemp" && openSectionId === "principal" ? "cabletemp" : openId} /> : null}
+          {opened?.kind === "ref" ? (
+            <>
+              {opened.notice ? (
+                <p className="banner miss" role="status">
+                  {t(opened.notice)}
+                </p>
+              ) : null}
+              {opened.lines ? (
+                <ul className="notes">
+                  {opened.lines.map((line) => (
+                    <li key={line}>{t(line)}</li>
+                  ))}
+                </ul>
+              ) : null}
+              {openId === "awgt" || openId === "imp" ? <AwgTable /> : null}
+            </>
+          ) : null}
+          {formula ? (
+            <ul className="notes">
+              {formula.lines.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          ) : null}
         </>
-      ) : null}
-
-      {section !== "principal" && section !== "conversion" ? (
-        <header className="top">
-          <div className="top-row">
-            <p className="eyebrow">{t(NAV.find((item) => item.id === section)?.label ?? "")}</p>
-            <LangSwitch />
-          </div>
-          <h1>{t("Llegará con la siguiente captura")}</h1>
-          <p>{t("Esta sección se deja preparada y vacía. No invento fichas que todavía no se han visto.")}</p>
-        </header>
-      ) : null}
+      )}
 
       <nav className="tabbar" aria-label={t("Secciones")}>
         {NAV.map((item) => (

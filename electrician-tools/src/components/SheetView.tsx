@@ -1,0 +1,356 @@
+import { ahToKwh, AWG, cToF, cToK, ENERGY, fToC, kToC, kwhToAh, LENGTH, POWER, rmsPeak, ufToVar, varToUf } from "../calc/units"
+import {
+  angleConvert,
+  angular,
+  antenna,
+  awgSection,
+  batteryLife,
+  busbarCurrent,
+  byteConvert,
+  cableLosses,
+  cableRxz,
+  cableTemp,
+  capacitorOtherU,
+  currentDivider,
+  designCurrent,
+  deviceCheck,
+  distributedDrop,
+  dropResistor,
+  earthing,
+  gaussTesla,
+  impedanceRx,
+  joule,
+  linearUnits,
+  motorCurrent,
+  motorEfficiency,
+  motorPf,
+  motorPower,
+  motorSlip,
+  motorSpeed,
+  motorToSingle,
+  motorTorque,
+  motorVoltage,
+  neutralCurrent,
+  powerFactorFix,
+  pressureConvert,
+  reactance,
+  resonance,
+  rpmConvert,
+  runCapacitor,
+  sensor,
+  shortAtPoint,
+  shortCircuitProtect,
+  shortMinimum,
+  shortWithTransformer,
+  specificEnergy,
+  starDelta,
+  sumCapacitors,
+  sumResistors,
+  surgeRisk,
+  torqueUnits,
+  transformerQc,
+  transformerTurns,
+  trigConvert,
+  voltageDivider,
+  zener,
+  type Bag,
+} from "../calc/gallina"
+import { done, invalid, missing, type Outcome } from "../calc/outcome"
+import { parseNum } from "../calc/parse"
+import { useLang } from "../i18n/Lang"
+import { GenericForm, type Spec } from "./controls"
+
+const SYS: Spec = {
+  kind: "seg",
+  id: "sys",
+  label: "Tipo de corriente",
+  options: [
+    { value: "1", label: "Alterna monofásica" },
+    { value: "3", label: "Alterna trifásica" },
+    { value: "dc", label: "Continua" },
+  ],
+}
+
+function num(id: string, label: string, unit?: string, hint?: string): Spec {
+  return { kind: "num", id, label, unit, hint }
+}
+
+function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Outcome } | null {
+  if (id === "bus") {
+    return {
+      initial: { s: "", p: "", th: "", a: "0,00393", rho: "1,724", skin: "1" },
+      fields: [num("s", "Sección", "cm²"), num("p", "Perímetro", "cm"), num("th", "Sobrecalentamiento", "°C"), num("a", "α", "1/°C"), num("rho", "Resistividad", "μΩ·cm"), num("skin", "Rac/Rdc")],
+      run: busbarCurrent,
+    }
+  }
+  if (id === "devices") {
+    return {
+      initial: { code: "iec", dev: "mcb", rating: "80", place: "race", ib: "", in: "", iz: "", i2: "", ic: "", inc: "" },
+      fields: [
+        { kind: "seg", id: "code", label: "Norma", options: [{ value: "iec", label: "IEC/CEI" }, { value: "nec", label: "NEC" }, { value: "cec", label: "CEC" }] },
+        { kind: "seg", id: "dev", label: "Dispositivo", options: [{ value: "mcb", label: "Interruptor" }, { value: "fuse", label: "Fusible" }], when: (v) => v.code === "iec" },
+        { kind: "seg", id: "rating", label: "Corriente nominal", options: [{ value: "80", label: "Al 80%" }, { value: "100", label: "Al 100%" }], when: (v) => v.code !== "iec" },
+        { kind: "seg", id: "place", label: "Instalación", options: [{ value: "race", label: "Canaleta o conducto" }, { value: "air", label: "Al aire libre" }], when: (v) => v.code === "cec" },
+        { ...num("ib", "Ib", "A"), when: (v) => v.code === "iec" },
+        { ...num("ic", "Carga continua", "A"), when: (v) => v.code !== "iec" },
+        { ...num("inc", "Carga no continua", "A"), when: (v) => v.code !== "iec" },
+        num("in", "In", "A"),
+        num("iz", "Iz", "A"),
+        { ...num("i2", "I2", "A"), when: (v) => v.code === "iec" && v.dev === "fuse" },
+      ],
+      run: deviceCheck,
+    }
+  }
+  if (id === "scable") return { initial: { i: "", t: "", k: "", s: "", i2t: "" }, fields: [num("i", "I", "A"), num("t", "t", "s"), num("k", "K"), num("s", "S", "mm²"), num("i2t", "I²t", "A²s", "Vacío = I² × t")], run: shortCircuitProtect }
+  if (id === "k2s2") {
+    return {
+      initial: { code: "iec", metal: "cu", ins: "pvc", s: "", k: "" },
+      fields: [
+        { kind: "seg", id: "code", label: "Norma", options: [{ value: "iec", label: "IEC" }, { value: "cei", label: "CEI" }] },
+        { kind: "seg", id: "metal", label: "Conductor", options: [{ value: "cu", label: "Cobre" }, { value: "al", label: "Aluminio" }] },
+        { kind: "seg", id: "ins", label: "Aislamiento", options: [{ value: "pvc", label: "PVC" }, { value: "xlpe", label: "XLPE" }] },
+        num("s", "S", "mm²"),
+        num("k", "K", undefined, "En CEI hay que escribir K. En IEC, vacío usa el K ya citado."),
+      ],
+      run: specificEnergy,
+    }
+  }
+  if (id === "ib" || id === "mi") {
+    return {
+      initial: { sys: "3", p: "", s: "", u: "", cos: "0,85", eta: "0,9", fc: "1", ku: "1", qty: "1", iload: "" },
+      fields: [SYS, num("p", "P", "W"), num("s", "S", "VA"), num("u", "Tensión", "V"), num("cos", "cos φ"), num("eta", "η"), num("fc", "Fc"), num("ku", "Ku"), num("qty", "n"), num("iload", "I de carga", "A")],
+      run: id === "mi" ? motorCurrent : designCurrent,
+    }
+  }
+  if (id === "reactance") return { initial: { f: "50", l: "", c: "", xl: "", xc: "" }, fields: [num("f", "f", "Hz"), num("l", "L", "H"), num("c", "C", "F"), num("xl", "XL", "Ω"), num("xc", "XC", "Ω")], run: reactance }
+  if (id === "zrx") return { initial: { r: "", x: "", xl: "", xc: "" }, fields: [num("r", "R", "Ω"), num("x", "X", "Ω"), num("xl", "XL", "Ω"), num("xc", "XC", "Ω")], run: impedanceRx }
+  if (id === "pfc") {
+    return {
+      initial: { p: "", u: "400", f: "50", cos1: "0,8", cos2: "0,95", conn: "y" },
+      fields: [num("p", "P", "W"), num("u", "U", "V"), num("f", "f", "Hz"), num("cos1", "cos φ actual"), num("cos2", "cos φ deseado"), { kind: "seg", id: "conn", label: "Conexión", options: [{ value: "y", label: "Mono / Y" }, { value: "d", label: "Triángulo" }] }],
+      run: powerFactorFix,
+    }
+  }
+  if (id === "trqc") return { initial: { s: "", i0: "" }, fields: [num("s", "S", "kVA"), num("i0", "I0", "%")], run: transformerQc }
+  if (id === "capu") return { initial: { qc: "", uin: "", uc: "", fin: "50", fc: "50" }, fields: [num("qc", "Qc", "kvar"), num("uin", "Uin", "V"), num("uc", "Uc", "V"), num("fin", "fin", "Hz"), num("fc", "fc", "Hz")], run: capacitorOtherU }
+  if (id === "earth") {
+    return {
+      initial: { kind: "rod", rho: "100", l: "", p: "", d: "", a: "", b: "", ul: "50", idn: "0,03" },
+      fields: [
+        { kind: "sel", id: "kind", label: "Electrodo", options: [{ value: "rod", label: "Varilla" }, { value: "horiz", label: "Horizontal" }, { value: "plate", label: "Placa" }, { value: "pile", label: "Pilar" }, { value: "ring", label: "Anillo" }, { value: "mesh", label: "Malla" }] },
+        num("rho", "ρ", "Ω·m"),
+        num("l", "L", "m"),
+        num("p", "Perímetro", "m"),
+        num("d", "d", "m"),
+        num("a", "a", "m"),
+        num("b", "b", "m"),
+        num("ul", "UL", "V"),
+        num("idn", "Idn", "A"),
+      ],
+      run: earthing,
+    }
+  }
+  if (id === "scp") {
+    return {
+      initial: { kind: "3", u: "400", iscq: "", cos: "0,2", rl: "", xl: "", rn: "", xn: "" },
+      fields: [
+        { kind: "seg", id: "kind", label: "Falta", options: [{ value: "3", label: "L1–L2–L3" }, { value: "2", label: "L–L" }, { value: "n", label: "L–N" }] },
+        num("u", "U", "V"),
+        num("iscq", "IscQ", "A"),
+        num("cos", "cos φsc"),
+        num("rl", "RL", "Ω"),
+        num("xl", "XL", "Ω"),
+        num("rn", "RN", "Ω"),
+        num("xn", "XN", "Ω"),
+      ],
+      run: shortAtPoint,
+    }
+  }
+  if (id === "sct") {
+    return {
+      initial: { u1: "20000", u2: "400", rk: "0", xk: "0", rcm: "0", xcm: "0", rtr: "", xtr: "", rcl: "0", xcl: "0" },
+      fields: [num("u1", "U1n", "V"), num("u2", "U2n", "V"), num("rk", "Rknet", "Ω"), num("xk", "Xknet", "Ω"), num("rcm", "R cable MT", "Ω"), num("xcm", "X cable MT", "Ω"), num("rtr", "RTr", "Ω"), num("xtr", "XTr", "Ω"), num("rcl", "R cable BT", "Ω"), num("xcl", "X cable BT", "Ω")],
+      run: shortWithTransformer,
+    }
+  }
+  if (id === "scmin") {
+    return {
+      initial: { kind: "n", u: "230", sl: "", sn: "", rho: "0,0225", l: "" },
+      fields: [{ kind: "seg", id: "kind", label: "Falta", options: [{ value: "2", label: "L–L" }, { value: "n", label: "L–N" }] }, num("u", "U", "V"), num("sl", "SL", "mm²"), num("sn", "SN", "mm²"), num("rho", "ρ", "Ω·mm²/m"), num("l", "L", "m")],
+      run: shortMinimum,
+    }
+  }
+  if (id === "rxz") {
+    return {
+      initial: { metal: "cu", rho: "0,01786", len: "", s: "", t: "20", f: "50", l: "0" },
+      fields: [{ kind: "seg", id: "metal", label: "Conductor", options: [{ value: "cu", label: "Cobre" }, { value: "al", label: "Aluminio" }] }, num("rho", "ρ", "Ω·mm²/m"), num("len", "Longitud", "m"), num("s", "S", "mm²"), num("t", "t", "°C"), num("f", "f", "Hz"), num("l", "L", "H")],
+      run: cableRxz,
+    }
+  }
+  if (id === "loss") return { initial: { sys: "3", i: "", r: "" }, fields: [SYS, num("i", "I", "A"), num("r", "R", "Ω")], run: cableLosses }
+  if (id === "neut") return { initial: { ia: "", ib: "", ic: "" }, fields: [num("ia", "IA", "A"), num("ib", "IB", "A"), num("ic", "IC", "A")], run: neutralCurrent }
+  if (id === "dist") return { initial: { sys: "3", i: "", r: "", x: "0", cos: "0,9", l: "", qty: "2" }, fields: [SYS, num("i", "I", "A"), num("r", "R", "Ω/km"), num("x", "X", "Ω/km"), num("cos", "cos φ"), num("l", "L", "km"), num("qty", "n")], run: distributedDrop }
+  if (id === "sumr") return { initial: { list: "" }, fields: [{ kind: "num", id: "list", label: "Resistencias", hint: "Separadas por punto y coma. La coma es el decimal." }], run: sumResistors }
+  if (id === "sumc") return { initial: { list: "" }, fields: [{ kind: "num", id: "list", label: "Condensadores", unit: "µF", hint: "Separadas por punto y coma. La coma es el decimal." }], run: sumCapacitors }
+  if (id === "reson") return { initial: { l: "", c: "" }, fields: [num("l", "L", "H"), num("c", "C", "F")], run: resonance }
+  if (id === "vdiv") return { initial: { vin: "", r1: "", r2: "" }, fields: [num("vin", "Vin", "V"), num("r1", "R1", "Ω"), num("r2", "R2", "Ω")], run: voltageDivider }
+  if (id === "idiv") return { initial: { i: "", r1: "", r2: "" }, fields: [num("i", "I", "A"), num("r1", "R1", "Ω"), num("r2", "R2", "Ω")], run: currentDivider }
+  if (id === "zener") return { initial: { uin: "", uz: "", a: "" }, fields: [num("uin", "Uin", "V"), num("uz", "Uz", "V"), num("a", "A", "A")], run: zener }
+  if (id === "rdrop" || id === "led") return { initial: { uin: "", uout: "", a: "" }, fields: [num("uin", "Uin", "V"), num("uout", id === "led" ? "Tensión del LED" : "Uout", "V"), num("a", "A", "A")], run: dropResistor }
+  if (id === "batt") return { initial: { c: "", i: "", k: "1,2" }, fields: [num("c", "C", "Ah"), num("i", "I", "A"), num("k", "k")], run: batteryLife }
+  if (id === "xfmr") return { initial: { up: "", us: "", np: "", ns: "" }, fields: [num("up", "Up", "V"), num("us", "Us", "V"), num("np", "Np"), num("ns", "Ns")], run: transformerTurns }
+  if (id === "ant") return { initial: { k: "0,95", f: "" }, fields: [num("k", "k"), num("f", "f", "kHz")], run: antenna }
+  if (id === "sensor") {
+    return {
+      initial: { kind: "pt", r0: "100", t: "", beta: "3950", tref: "298,15" },
+      fields: [
+        { kind: "sel", id: "kind", label: "Sensor", options: [{ value: "pt", label: "PT" }, { value: "ni", label: "NI" }, { value: "cu", label: "CU" }, { value: "ntc", label: "NTC" }, { value: "tc", label: "Termopar" }] },
+        num("r0", "R0", "Ω"),
+        num("t", "t", "°C"),
+        num("beta", "β", "K"),
+        num("tref", "Tref", "K"),
+      ],
+      run: sensor,
+    }
+  }
+  if (id === "joule") return { initial: { r: "", i: "", t: "1" }, fields: [num("r", "R", "Ω"), num("i", "I", "A"), num("t", "t", "s")], run: joule }
+  if (id === "spd") {
+    return {
+      initial: { env: "rural", ng: "", lpal: "0", lpcl: "0", lpah: "0", lpch: "0" },
+      fields: [{ kind: "seg", id: "env", label: "Entorno", options: [{ value: "rural", label: "Rural" }, { value: "urban", label: "Urbano" }] }, num("ng", "Ng"), num("lpal", "LPAL", "km"), num("lpcl", "LPCL", "km"), num("lpah", "LPAH", "km"), num("lpch", "LPCH", "km")],
+      run: surgeRisk,
+    }
+  }
+  if (id === "mp") return { initial: { sys: "3", u: "", i: "", cos: "0,85", eta: "0,9" }, fields: [SYS, num("u", "U", "V"), num("i", "I", "A"), num("cos", "cos φ"), num("eta", "η")], run: motorPower }
+  if (id === "mu") return { initial: { sys: "3", p: "", i: "", cos: "0,85", eta: "0,9" }, fields: [SYS, num("p", "P", "W"), num("i", "I", "A"), num("cos", "cos φ"), num("eta", "η")], run: motorVoltage }
+  if (id === "mpf") return { initial: { sys: "3", p: "", u: "", i: "", eta: "0,9" }, fields: [SYS, num("p", "P", "W"), num("u", "U", "V"), num("i", "I", "A"), num("eta", "η")], run: motorPf }
+  if (id === "meta") return { initial: { sys: "3", p: "", u: "", i: "", cos: "0,85" }, fields: [SYS, num("p", "P", "W"), num("u", "U", "V"), num("i", "I", "A"), num("cos", "cos φ")], run: motorEfficiency }
+  if (id === "m31") return { initial: { p: "", f: "50", u: "230" }, fields: [num("p", "P", "W"), num("f", "f", "Hz"), num("u", "U0", "V")], run: motorToSingle }
+  if (id === "mrun") return { initial: { p: "", eta: "80", f: "50", u: "230" }, fields: [num("p", "P", "W"), num("eta", "η", "%"), num("f", "f", "Hz"), num("u", "U0", "V")], run: runCapacitor }
+  if (id === "mspd") return { initial: { f: "50", p: "2", s: "0,04" }, fields: [num("f", "f", "Hz"), num("p", "Pares de polos"), num("s", "s")], run: motorSpeed }
+  if (id === "mslip") return { initial: { ns: "", nr: "" }, fields: [num("ns", "Ns", "rpm"), num("nr", "Nr", "rpm")], run: motorSlip }
+  if (id === "mtq") return { initial: { rpm: "", p: "", nm: "" }, fields: [num("rpm", "RPM"), num("p", "P", "W"), num("nm", "Par", "N·m")], run: motorTorque }
+  if (id === "yd") {
+    return {
+      initial: { dir: "dy", rab: "", rbc: "", rac: "", ra: "", rb: "", rc: "" },
+      fields: [
+        { kind: "seg", id: "dir", label: "Sentido", options: [{ value: "dy", label: "Δ → Y" }, { value: "yd", label: "Y → Δ" }] },
+        num("rab", "Rab", "Ω"),
+        num("rbc", "Rbc", "Ω"),
+        num("rac", "Rac", "Ω"),
+        num("ra", "Ra", "Ω"),
+        num("rb", "Rb", "Ω"),
+        num("rc", "Rc", "Ω"),
+      ],
+      run: starDelta,
+    }
+  }
+  if (id === "csec") return { initial: { n: "", a: "" }, fields: [num("n", "AWG"), num("a", "Sección", "mm²")], run: awgSection }
+  if (id === "cpow") return { initial: { x: "", u: "kW" }, fields: [num("x", "Valor"), { kind: "sel", id: "u", label: "Unidad", options: POWER.map((unit) => ({ value: unit.id, label: unit.label })) }], run: (v) => linearUnits(v, POWER, "potencia") }
+  if (id === "clen") return { initial: { x: "", u: "m" }, fields: [num("x", "Valor"), { kind: "sel", id: "u", label: "Unidad", options: LENGTH.map((unit) => ({ value: unit.id, label: unit.label })) }], run: (v) => linearUnits(v, LENGTH, "longitud") }
+  if (id === "cene") return { initial: { x: "", u: "kWh" }, fields: [num("x", "Valor"), { kind: "sel", id: "u", label: "Unidad", options: ENERGY.map((unit) => ({ value: unit.id, label: unit.label })) }], run: (v) => linearUnits(v, ENERGY, "energía") }
+  if (id === "cpre") return { initial: { p: "", u: "bar" }, fields: [num("p", "Presión"), { kind: "sel", id: "u", label: "Unidad", options: ["Pa", "kPa", "bar", "mbar", "atm", "psi", "mmHg"].map((unit) => ({ value: unit, label: unit })) }], run: pressureConvert }
+  if (id === "cgau") return { initial: { b: "", u: "T" }, fields: [num("b", "Campo"), { kind: "seg", id: "u", label: "Unidad", options: [{ value: "T", label: "T" }, { value: "G", label: "G" }] }], run: gaussTesla }
+  if (id === "crpm") return { initial: { rpm: "", r: "" }, fields: [num("rpm", "RPM"), num("r", "Radio", "m", "Opcional, para m/s")], run: rpmConvert }
+  if (id === "cang") return { initial: { f: "", w: "" }, fields: [num("f", "f", "Hz"), num("w", "ω", "rad/s")], run: angular }
+  if (id === "ctor") return { initial: { m: "", u: "Nm" }, fields: [num("m", "Par"), { kind: "sel", id: "u", label: "Unidad", options: [{ value: "Nm", label: "N·m" }, { value: "kgfm", label: "kgf·m" }, { value: "lbft", label: "lbf·ft" }] }], run: torqueUnits }
+  if (id === "cbyt") return { initial: { b: "", u: "B" }, fields: [num("b", "Valor"), { kind: "sel", id: "u", label: "Unidad", options: ["B", "kB", "KiB", "MB", "MiB"].map((unit) => ({ value: unit, label: unit })) }], run: byteConvert }
+  if (id === "cdeg") return { initial: { deg: "" }, fields: [num("deg", "Grados", "°")], run: angleConvert }
+  if (id === "ctrig") return { initial: { deg: "" }, fields: [num("deg", "Ángulo", "°")], run: trigConvert }
+  if (id === "crms") {
+    return {
+      initial: { x: "", from: "rms" },
+      fields: [num("x", "Tensión", "V"), { kind: "seg", id: "from", label: "Valor", options: [{ value: "rms", label: "Eficaz" }, { value: "peak", label: "Pico" }, { value: "pp", label: "Pico a pico" }] }],
+      run: (v) => {
+        const x = parseNum(v.x)
+        if (x == null) return missing("Faltan datos.", "URMS = Up / √2")
+        const out = rmsPeak(x, v.from === "peak" || v.from === "pp" ? v.from : "rms")
+        return done("Upp = 2 Up ; URMS = Up / √2", [
+          { label: "Eficaz", value: out.rms, unit: "V", primary: true },
+          { label: "Pico", value: out.peak, unit: "V" },
+          { label: "Pico a pico", value: out.pp, unit: "V" },
+        ])
+      },
+    }
+  }
+  if (id === "ctemp") {
+    return {
+      initial: { x: "", u: "C" },
+      fields: [num("x", "Temperatura"), { kind: "seg", id: "u", label: "Unidad", options: [{ value: "C", label: "°C" }, { value: "F", label: "°F" }, { value: "K", label: "K" }] }],
+      run: (v) => {
+        const x = parseNum(v.x)
+        if (x == null) return missing("Faltan datos.", "C = (F − 32) / 1.8")
+        const c = v.u === "F" ? fToC(x) : v.u === "K" ? kToC(x) : x
+        if (c < -273.15) return invalid("Por debajo del cero absoluto no hay temperatura.", "C = K − 273.15")
+        return done("C = (F − 32) / 1.8 ; K = C + 273.15", [
+          { label: "Celsius", value: c, unit: "°C", primary: true },
+          { label: "Fahrenheit", value: cToF(c), unit: "°F" },
+          { label: "Kelvin", value: cToK(c), unit: "K" },
+        ])
+      },
+    }
+  }
+  if (id === "cah") {
+    return {
+      initial: { c: "", e: "", u: "" },
+      fields: [num("c", "C", "Ah"), num("e", "E", "kWh"), num("u", "U", "V")],
+      run: (v) => {
+        const u = parseNum(v.u)
+        const c = parseNum(v.c)
+        const e = parseNum(v.e)
+        if (u == null || !(u > 0)) return missing("Faltan datos: tensión.", "E = (C × U) / 1000")
+        if (c != null) return done("E = (C × U) / 1000", [{ label: "Energía", value: ahToKwh(c, u), unit: "kWh", primary: true }])
+        if (e != null) return done("C = (E × 1000) / U", [{ label: "Capacidad", value: kwhToAh(e, u), unit: "Ah", primary: true }])
+        return missing("Faltan datos: Ah o kWh.", "E = (C × U) / 1000")
+      },
+    }
+  }
+  if (id === "cvar") {
+    return {
+      initial: { q: "", c: "", u: "", f: "50" },
+      fields: [num("q", "Q", "var"), num("c", "C", "µF"), num("u", "U", "V"), num("f", "f", "Hz")],
+      run: (v) => {
+        const u = parseNum(v.u)
+        const f = parseNum(v.f)
+        const q = parseNum(v.q)
+        const c = parseNum(v.c)
+        if (u == null || f == null || !(u > 0) || !(f > 0)) return missing("Faltan datos: tensión y frecuencia.", "Qc = Qr / (2 π f U²)")
+        if (q != null) return done("Qc = Qr / (2 × π × f × U²)", [{ label: "Capacidad", value: varToUf(q, u, f), unit: "µF", primary: true }])
+        if (c != null) return done("Qr = Qc × 2 × π × f × U²", [{ label: "Potencia reactiva", value: ufToVar(c, u, f), unit: "var", primary: true }])
+        return missing("Faltan datos: var o µF.", "Qc = Qr / (2 π f U²)")
+      },
+    }
+  }
+  if (id === "cvolt" || id === "camp" || id === "cres") {
+    const units = id === "cvolt" ? [{ id: "mV", factor: 0.001 }, { id: "V", factor: 1 }, { id: "kV", factor: 1000 }] : id === "camp" ? [{ id: "mA", factor: 0.001 }, { id: "A", factor: 1 }, { id: "kA", factor: 1000 }] : [{ id: "mΩ", factor: 0.001 }, { id: "Ω", factor: 1 }, { id: "kΩ", factor: 1000 }]
+    return {
+      initial: { x: "", u: units[1].id },
+      fields: [num("x", "Valor"), { kind: "sel", id: "u", label: "Unidad", options: units.map((unit) => ({ value: unit.id, label: unit.id })) }],
+      run: (v) => linearUnits(v, units, "unidad"),
+    }
+  }
+  return null
+}
+
+export function SheetView({ id }: { id: string }) {
+  const spec = sheet(id === "cabletemp" ? "loss" : id)
+  if (id === "cabletemp") {
+    return <GenericForm initial={{ ic: "", iz: "", tmax: "70", tamb: "30" }} fields={[num("ic", "Ic", "A"), num("iz", "Iz", "A"), num("tmax", "θmax", "°C"), num("tamb", "θamb", "°C")]} run={cableTemp} />
+  }
+  if (!spec) return null
+  return <GenericForm initial={spec.initial} fields={spec.fields} run={spec.run} />
+}
+
+export function AwgTable() {
+  const { t } = useLang()
+  return (
+    <ul className="notes">
+      {AWG.map((row) => (
+        <li key={row.label}>
+          AWG {row.label}: {row.mm2.toLocaleString("es-ES")} mm²
+        </li>
+      ))}
+      <li>{t("Secciones AWG ya cargadas en esta app.")}</li>
+    </ul>
+  )
+}
