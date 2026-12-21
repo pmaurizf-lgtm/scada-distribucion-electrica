@@ -257,9 +257,9 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
     }
   }
   if (id === "csec") return { initial: { n: "", a: "" }, fields: [num("n", "AWG"), num("a", "Sección", "mm²")], run: awgSection }
-  if (id === "cpow") return { initial: { x: "", u: "kW" }, fields: [num("x", "Valor"), { kind: "sel", id: "u", label: "Unidad", options: POWER.map((unit) => ({ value: unit.id, label: unit.label })) }], run: (v) => linearUnits(v, POWER, "potencia") }
-  if (id === "clen") return { initial: { x: "", u: "m" }, fields: [num("x", "Valor"), { kind: "sel", id: "u", label: "Unidad", options: LENGTH.map((unit) => ({ value: unit.id, label: unit.label })) }], run: (v) => linearUnits(v, LENGTH, "longitud") }
-  if (id === "cene") return { initial: { x: "", u: "kWh" }, fields: [num("x", "Valor"), { kind: "sel", id: "u", label: "Unidad", options: ENERGY.map((unit) => ({ value: unit.id, label: unit.label })) }], run: (v) => linearUnits(v, ENERGY, "energía") }
+  if (id === "cpow") return { initial: { x: "", u: "kW" }, fields: [{ ...num("x", "Valor", "kW"), passUnit: "u" }], run: (v) => linearUnits(v, POWER, "potencia") }
+  if (id === "clen") return { initial: { x: "", u: "m" }, fields: [{ ...num("x", "Valor", "m"), passUnit: "u" }], run: (v) => linearUnits(v, LENGTH, "longitud") }
+  if (id === "cene") return { initial: { x: "", u: "kWh" }, fields: [{ ...num("x", "Valor", "kWh"), passUnit: "u" }], run: (v) => linearUnits(v, ENERGY, "energía") }
   if (id === "cpre") return { initial: { p: "", u: "bar" }, fields: [num("p", "Presión"), { kind: "sel", id: "u", label: "Unidad", options: ["Pa", "kPa", "bar", "mbar", "atm", "psi", "mmHg"].map((unit) => ({ value: unit, label: unit })) }], run: pressureConvert }
   if (id === "cgau") return { initial: { b: "", u: "T" }, fields: [num("b", "Campo"), { kind: "seg", id: "u", label: "Unidad", options: [{ value: "T", label: "T" }, { value: "G", label: "G" }] }], run: gaussTesla }
   if (id === "crpm") return { initial: { rpm: "", r: "" }, fields: [num("rpm", "RPM"), num("r", "Radio", "m", "Opcional, para m/s")], run: rpmConvert }
@@ -286,12 +286,12 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
   }
   if (id === "ctemp") {
     return {
-      initial: { x: "", u: "C" },
-      fields: [num("x", "Temperatura"), { kind: "seg", id: "u", label: "Unidad", options: [{ value: "C", label: "°C" }, { value: "F", label: "°F" }, { value: "K", label: "K" }] }],
+      initial: { x: "", u: "°C" },
+      fields: [{ ...num("x", "Temperatura", "°C"), passUnit: "u" }],
       run: (v) => {
         const x = parseNum(v.x)
         if (x == null) return missing("Faltan datos.", "C = (F − 32) / 1.8")
-        const c = v.u === "F" ? fToC(x) : v.u === "K" ? kToC(x) : x
+        const c = v.u === "°F" || v.u === "F" ? fToC(x) : v.u === "K" ? kToC(x) : x
         if (c < -273.15) return invalid("Por debajo del cero absoluto no hay temperatura.", "C = K − 273.15")
         return done("C = (F − 32) / 1.8 ; K = C + 273.15", [
           { label: "Celsius", value: c, unit: "°C", primary: true },
@@ -399,7 +399,7 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
     const units = id === "cvolt" ? [{ id: "mV", factor: 0.001 }, { id: "V", factor: 1 }, { id: "kV", factor: 1000 }] : id === "camp" ? [{ id: "mA", factor: 0.001 }, { id: "A", factor: 1 }, { id: "kA", factor: 1000 }] : [{ id: "mΩ", factor: 0.001 }, { id: "Ω", factor: 1 }, { id: "kΩ", factor: 1000 }]
     return {
       initial: { x: "", u: units[1].id },
-      fields: [num("x", "Valor"), { kind: "sel", id: "u", label: "Unidad", options: units.map((unit) => ({ value: unit.id, label: unit.id })) }],
+      fields: [{ ...num("x", "Valor", units[1].id), passUnit: "u" }],
       run: (v) => linearUnits(v, units, "unidad"),
     }
   }

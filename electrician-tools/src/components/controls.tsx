@@ -1,6 +1,8 @@
 import { useState, type FormEvent, type ReactNode } from "react"
 import type { Outcome } from "../calc/outcome"
 import { useLang } from "../i18n/Lang"
+import { applyUnits } from "../calc/fieldUnits"
+import { invalid } from "../calc/outcome"
 import { NumberField, SegmentField } from "./Fields"
 import { OutcomeBody } from "./ResultPanel"
 
@@ -80,6 +82,7 @@ export type Spec = {
   id: string
   label: string
   unit?: string
+  passUnit?: string
   placeholder?: string
   hint?: string
   options?: { value: string; label: string }[]
@@ -113,7 +116,12 @@ export function GenericForm({
       setOutcome(null)
       return
     }
-    setOutcome(run(values))
+    const ready = applyUnits(fields, values)
+    if (!ready.ok) {
+      setOutcome(invalid(ready.message, ""))
+      return
+    }
+    setOutcome(run(ready.values))
   }
 
   return (
@@ -160,10 +168,14 @@ export function GenericForm({
             id={field.id}
             label={field.label}
             unit={field.unit}
+            unitValue={field.passUnit ? values[field.passUnit] : values[`${field.id}__u`] ?? field.unit}
             placeholder={field.placeholder}
             hint={field.hint}
             value={values[field.id] ?? ""}
             onChange={(value) => set(field.id, value)}
+            onUnitChange={(unit) => {
+              set(field.passUnit ?? `${field.id}__u`, unit)
+            }}
           />
         )
       })}

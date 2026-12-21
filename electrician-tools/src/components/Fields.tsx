@@ -1,3 +1,4 @@
+import { unitChoices } from "../calc/fieldUnits"
 import { useLang } from "../i18n/Lang"
 import type { Field, Values } from "../tools/types"
 
@@ -5,35 +6,57 @@ export function NumberField({
   id,
   label,
   unit,
+  unitValue,
   value,
   placeholder,
   hint,
   onChange,
+  onUnitChange,
 }: {
   id: string
   label: string
   unit?: string
+  unitValue?: string
   value: string
   placeholder?: string
   hint?: string
   onChange: (value: string) => void
+  onUnitChange?: (unit: string) => void
 }) {
   const { t } = useLang()
   const inputId = `f-${id}`
+  const found = onUnitChange ? unitChoices(unit) : null
+  const choices = found && found.length > 1 ? found : null
+  const selected = unitValue ?? unit
   return (
     <div className="field">
       <label htmlFor={inputId}>{t(label)}</label>
       <div className="control">
         <input
           id={inputId}
-          inputMode="decimal"
+          inputMode={selected === "AWG" ? "text" : "decimal"}
           autoComplete="off"
           enterKeyHint="done"
           placeholder={placeholder}
           value={value}
           onChange={(event) => onChange(event.target.value)}
         />
-        {unit ? <span className="unit">{unit}</span> : null}
+        {choices && selected ? (
+          <select
+            className="unit-pick"
+            aria-label={t("Unidad")}
+            value={selected}
+            onChange={(event) => onUnitChange?.(event.target.value)}
+          >
+            {choices.map((choice) => (
+              <option key={choice} value={choice}>
+                {choice}
+              </option>
+            ))}
+          </select>
+        ) : unit ? (
+          <span className="unit">{unit}</span>
+        ) : null}
       </div>
       {hint ? <p className="hint">{t(hint)}</p> : null}
     </div>
