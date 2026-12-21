@@ -332,6 +332,12 @@ button { cursor: pointer; }
   font-variant-numeric: tabular-nums;
 }
 
+.table-wrap { margin: 0 0 16px; overflow-x: auto; }
+.table-caption { margin: 0 0 8px; color: var(--muted); font-weight: 700; }
+.table-wrap table { width: 100%; border-collapse: collapse; background: var(--card); }
+.table-wrap th, .table-wrap td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; font-size: 0.92rem; }
+.table-wrap th { color: var(--muted); font-weight: 700; }
+
 .warns, .notes { margin: 0 0 12px; padding-left: 18px; }
 .warns { color: #f0d48a; }
 

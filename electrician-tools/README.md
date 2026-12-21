@@ -79,7 +79,9 @@ La pantalla de inicio sigue el menú Principal de Cálculos eléctricos, en dos 
 
 Calculan, con la fórmula transcrita y datos que escribe quien usa la ficha: barras, dispositivos (In e Iz de entrada), protección al cortocircuito, K²S² (K de IEC 60364-4-43 ya citado, o K escrito; CEI pide K), corriente de empleo, reactancia, impedancia desde R y X, corrección del factor de potencia, transformador MT/BT, condensador a otra tensión, tierra, cortocircuitos, R/X/Z, temperatura del cable, pérdidas, neutro, cargas distribuidas, sumas, resonancia, divisores, Zener, resistencia de caída y de LED, batería, transformador, antena, sensores PT/NI/CU/NTC, Joule, riesgo SPD, y las fichas de Motor salvo la corriente NEC y los esquemas. Formulario muestra las 67 entradas transcritas.
 
-Quedan en aviso o referencia, sin tabla inventada: conductos y bandejas, códigos de color y SMD, fusibles, CCTV, señales analógicas, alumbrado de emergencia, corriente a plena carga NEC, esquemas y clases del motor, SWG, y los recursos y patillajes sin fuente citada. La tabla AWG es la que ya estaba en esta app.
+Calculan también, con el caso visto y una regla citada: colores de resistencias e inductores (IEC 60062), SMD 103, condensador 104, señales analógicas, alumbrado de emergencia, llenado NEC de conducto (Chapter 9, tablas 1, 4 y 5), corriente NEC del motor (430.248 y 430.250) y fusibles Diazed DI y de cuchilla. SWG usa los diámetros de Engineering ToolBox; el área es (π/4)·d².
+
+Quedan en aviso: conducto IEC, CEI y CEC (el caso de 14,15 mm no se reproduce), CCTV (un ejemplo no fija el tamaño de fotograma), fusible de 4 bandas, y las filas de tabla que no se vieron ni se citaron. La tabla AWG es la que ya estaba en esta app.
 
 ## Fuentes de NEC, CEC y CEI
 
@@ -120,12 +122,23 @@ Solo se usan celdas leídas en estas reproducciones. No se copian amperios de un
 
 La caída de NEC, CEC y CEI usa `ΔU = k · L · I · cos φ / (γ · n · S)` y la conductividad de esta app (cobre 56 a 20 °C). NEC y CEC toman γ a 60 °C; CEI, a 70 °C. La sección AWG es la geométrica, mm² = kcmil × 0,5067. No es una tabla de resistencia del Chapter 9 ni de UNEL 35023. La coordinación NEC y CEC no pide longitud: no comprueba la caída.
 
+## Fuentes de las fichas que antes avisaban
+
+- Llenado NEC: Chapter 9, Table 1 (53 %, 31 %, 40 %), Table 4 EMT y RMC, Table 5 THHN. PDF NEC 2017 y la reproducción de tradesmanmath. 3 × 14 AWG en EMT da 0,0291 in² y ½ [16], área 0,304 in².
+- Motor NEC: Table 430.248, reproducción de Elliott Electric. Monofásica, 115 V, 1/6 HP = 4,4 A. Table 430.250, reproducción de WireSizing.
+- SWG: diámetros de [Engineering ToolBox](https://www.engineeringtoolbox.com/swg-standard-wire-gauge-d_1779.html). 7/0 = 0,500 in y 12,700 mm.
+- Colores: IEC 60062. Inductores: negro de tolerancia = ±20 %.
+- Fusible DI: ficha Rankin, paso E16. Rosa = 2 A. Cuchilla normal: Electrical Technology. Azul oscuro = 0,5 A.
+- Patillajes con tabla completa: solo cuando el pin 1 citado coincide con la pantalla vista. Si no, se muestra esa fila y un aviso.
+
 ## Avisos que siguen abiertos
 
-- Conductos y bandejas: no hay fórmula transcrita ni tabla de llenado citada.
-- K de CEI, corriente a plena carga NEC, SWG, códigos de color, caída unitaria, dimensiones de cable, IP/IK, ATEX y patillajes: la ficha está y avisa. No se inventan amperios ni pines.
+- Conducto IEC y CEI: el caso 3 × 1,5 mm² dio 14,15 mm y no se reproduce con una regla citada. CEC no se calculó en la inspección.
+- CCTV: 9,953 GB y 0,922 Mbit/s no determinan el tamaño de fotograma de otras resoluciones o calidades.
+- Fusible de 4 bandas: solo se vio el caso de bandas negras.
+- K de CEI, caída unitaria, y las filas no vistas de códigos, reactancia, dimensiones, mundo, ANSI y tubería.
 - Termopares: la fórmula nombra ci, pero los coeficientes no están transcritos.
 - El cortocircuito mínimo y la longitud por Isc no aplican la tabla de reducción por reactancia, que no se copió.
-- No hay GPS, fotovoltaica, selección de tubería ni luminosidad. Diámetros de tubería queda como aviso, sin tabla.
+- No hay GPS, fotovoltaica, selección de tubería ni luminosidad. Diámetros de tubería muestra solo la fila vista 1/8" → DN 6, Øe 10,29.
 
 Los coeficientes internos de la app de Gallina no son públicos. Los números de esta PWA siguen las fórmulas citadas arriba; no son una copia certificada de su motor ni sustituyen al REBT, a la IEC o al proyecto.

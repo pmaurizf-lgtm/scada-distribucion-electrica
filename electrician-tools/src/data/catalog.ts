@@ -8,9 +8,7 @@ export type CatalogItem = {
   lines?: string[]
 }
 
-const TABLE = "No hay una tabla citada cargada. El formulario se muestra y no se inventan valores."
-const PINS = "El patillaje no está cargado: no hay una fuente citada en este proyecto y no se copian tablas de la app de origen."
-const REF = "Referencia sin tabla numérica cargada. No se copian tablas de la app de origen."
+const PINS = "Solo está el pin o la fila vista en pantalla. El resto del patillaje no se inventa."
 
 export const PRINCIPAL: CatalogItem[] = [
   { id: "sizing", title: "Dimensionamiento de conductores", kind: "existing" },
@@ -29,7 +27,7 @@ export const PRINCIPAL: CatalogItem[] = [
   { id: "insulated", title: "Capacidad de corriente de conductores aislados", kind: "existing" },
   { id: "mineral", title: "Conductores desnudos o de aislamiento mineral", kind: "existing" },
   { id: "bus", title: "Capacidad de corriente de barras colectoras", kind: "calc" },
-  { id: "tray", title: "Dimensionamiento de conductos y bandejas", kind: "ref", notice: "No hay fórmula transcrita ni tabla de llenado citada. No se inventa la sección del conducto." },
+  { id: "tray", title: "Dimensionamiento de conductos y bandejas", kind: "calc" },
   { id: "devices", title: "Dimensionamiento de dispositivos de protección", kind: "calc" },
   { id: "scable", title: "Protección de cables contra cortocircuitos", kind: "calc" },
   { id: "k2s2", title: "Energía específica admisible del cable (K²S²)", kind: "calc" },
@@ -48,11 +46,14 @@ export const PRINCIPAL: CatalogItem[] = [
   { id: "loss", title: "Pérdidas de potencia en cables", kind: "calc" },
   { id: "neut", title: "Corriente del neutro", kind: "calc" },
   { id: "dist", title: "Caída con cargas distribuidas", kind: "calc" },
-  { id: "rcode", title: "Código de colores de resistencias", kind: "ref", notice: TABLE },
-  { id: "smd", title: "Código SMD", kind: "ref", notice: TABLE },
-  { id: "ccode", title: "Código de condensadores", kind: "ref", notice: TABLE },
-  { id: "lcode", title: "Código de colores de inductores", kind: "ref", notice: TABLE },
-  { id: "fuses", title: "Fusibles", kind: "ref", notice: TABLE },
+  { id: "rcode", title: "Código de colores de resistencias", kind: "calc" },
+  { id: "rvalue", title: "Colores de una resistencia según su valor", kind: "calc" },
+  { id: "smd", title: "Código SMD", kind: "calc" },
+  { id: "ccode", title: "Código de condensadores", kind: "calc" },
+  { id: "ctable", title: "Tabla de códigos de condensadores", kind: "ref", notice: "Solo está la fila vista en pantalla. No se inventan las demás." },
+  { id: "lcode", title: "Código de colores de inductores", kind: "calc" },
+  { id: "lalpha", title: "Código alfanumérico de inductores", kind: "ref", notice: "Solo están las filas vistas en pantalla." },
+  { id: "fuses", title: "Fusibles", kind: "calc" },
   { id: "sumr", title: "Suma de resistencias", kind: "calc" },
   { id: "sumc", title: "Suma de condensadores", kind: "calc" },
   { id: "reson", title: "Frecuencia de resonancia", kind: "calc" },
@@ -66,10 +67,10 @@ export const PRINCIPAL: CatalogItem[] = [
   { id: "ant", title: "Longitud de la antena", kind: "calc" },
   { id: "cctv", title: "CCTV", kind: "ref", notice: "No hay fórmula transcrita de CCTV. No se inventa el cálculo." },
   { id: "sensor", title: "Sensores de temperatura", kind: "calc" },
-  { id: "analog", title: "Señales analógicas", kind: "ref", notice: "No hay fórmula transcrita de señales analógicas. No se inventa el cálculo." },
+  { id: "analog", title: "Señales analógicas", kind: "calc" },
   { id: "joule", title: "Efecto Joule", kind: "calc" },
   { id: "spd", title: "Riesgo de sobretensiones", kind: "calc" },
-  { id: "emerg", title: "Alumbrado de emergencia", kind: "ref", notice: "No hay fórmula transcrita de alumbrado de emergencia. No se inventa el cálculo." },
+  { id: "emerg", title: "Alumbrado de emergencia", kind: "calc" },
 ]
 
 export const MOTOR: CatalogItem[] = [
@@ -83,20 +84,20 @@ export const MOTOR: CatalogItem[] = [
   { id: "mspd", title: "Velocidad del motor", kind: "calc" },
   { id: "mslip", title: "Deslizamiento del motor", kind: "calc" },
   { id: "mtq", title: "Potencia / par máximo", kind: "calc" },
-  { id: "mnec", title: "Corriente a plena carga del motor (NEC)", kind: "ref", notice: "La corriente a plena carga NEC sale de una tabla. No hay celdas citadas cargadas y no se inventan amperios." },
-  { id: "m6", title: "Esquema de conexión de motor trifásico (6 bornes)", kind: "ref", notice: REF },
-  { id: "m9", title: "Esquema de conexión de motor trifásico (9 bornes)", kind: "ref", notice: REF },
-  { id: "m12", title: "Esquema de conexión de motor trifásico (12 bornes)", kind: "ref", notice: REF },
-  { id: "mconn", title: "Conexiones del motor", kind: "ref", notice: REF },
-  { id: "mmark", title: "Marcado de bornes del motor", kind: "ref", notice: REF },
-  { id: "mins", title: "Clase de aislamiento del motor", kind: "ref", notice: REF },
+  { id: "mnec", title: "Corriente a plena carga del motor (NEC)", kind: "calc" },
+  { id: "m6", title: "Esquema de conexión de motor trifásico (6 bornes)", kind: "ref" },
+  { id: "m9", title: "Esquema de conexión de motor trifásico (9 bornes)", kind: "ref" },
+  { id: "m12", title: "Esquema de conexión de motor trifásico (12 bornes)", kind: "ref" },
+  { id: "mconn", title: "Conexiones del motor", kind: "ref" },
+  { id: "mmark", title: "Marcado de bornes del motor", kind: "ref", notice: "La tabla de 12 filas no se copió entera." },
+  { id: "mins", title: "Clase de aislamiento del motor", kind: "ref" },
 ]
 
 export const CONVERSION: CatalogItem[] = [
   { id: "yd", title: "Conversión triángulo-estrella", kind: "calc" },
   { id: "cpow", title: "Conversión de potencia", kind: "calc" },
   { id: "awgt", title: "Tabla de conversión AWG", kind: "ref", lines: ["La tabla usa las secciones AWG ya cargadas en esta app, en mm²."] },
-  { id: "swg", title: "Tabla de conversión SWG", kind: "ref", notice: "No hay una tabla SWG citada. No se inventan diámetros." },
+  { id: "swg", title: "Tabla de conversión SWG", kind: "ref" },
   { id: "imp", title: "Comparación de secciones imperial / métrico", kind: "ref", lines: ["Compara el AWG ya cargado con su sección en mm². SWG no está cargado."] },
   { id: "csec", title: "Conversión de sección de conductor", kind: "calc" },
   { id: "clen", title: "Conversión de longitud", kind: "calc" },
@@ -119,33 +120,33 @@ export const CONVERSION: CatalogItem[] = [
 ]
 
 export const RESOURCES: CatalogItem[] = [
-  { id: "rfuse", title: "Marcado de fusibles y categorías de aplicación", kind: "ref", notice: TABLE },
-  { id: "rul", title: "Clase de fusibles UL/CSA", kind: "ref", notice: TABLE },
-  { id: "rval", title: "Valores normalizados de resistencias", kind: "ref", notice: TABLE },
+  { id: "rfuse", title: "Marcado de fusibles y categorías de aplicación", kind: "ref", notice: "Solo está el código visto. No se inventan los demás." },
+  { id: "rul", title: "Clase de fusibles UL/CSA", kind: "ref", notice: "Solo está la clase vista." },
+  { id: "rval", title: "Valores normalizados de resistencias", kind: "ref" },
   { id: "rcurve", title: "Curvas de disparo", kind: "ref", lines: ["En la longitud máxima por Isc esta app usa, si no se escribe Ia: curva B = 5 In, C = 10 In, D = 20 In.", "No es la tabla completa de una curva de disparo."] },
-  { id: "rx", title: "Tabla de reactancia de cables", kind: "ref", notice: TABLE },
+  { id: "rx", title: "Tabla de reactancia de cables", kind: "ref", notice: "Solo están las filas vistas. No se inventan otras reactancias." },
   { id: "rrho", title: "Tabla de resistividad y conductividad", kind: "ref", lines: ["Cobre a 20 °C: conductividad 56 m/(Ω·mm²), resistividad 1/56 Ω·mm²/m.", "Aluminio a 20 °C: conductividad 35 m/(Ω·mm²), resistividad 1/35 Ω·mm²/m.", "Son los valores que ya usa esta app."] },
   { id: "rdrop", title: "Tabla de caída de tensión unitaria", kind: "ref", notice: "La tabla de caída unitaria no se copia. La caída se calcula en Principal con R y X." },
-  { id: "rdim", title: "Dimensiones y peso de los cables", kind: "ref", notice: TABLE },
+  { id: "rdim", title: "Dimensiones y peso de los cables", kind: "ref", notice: "Solo están los dos casos vistos." },
   { id: "rsys", title: "Sistemas de distribución TT, TN, IT", kind: "ref", lines: ["TT: neutro a tierra en el origen y masas a una tierra local.", "TN: masas unidas al neutro o al conductor de protección del origen.", "IT: origen aislado o puesto a tierra por impedancia; masas a tierra."] },
-  { id: "rip", title: "Grados de protección IP/IK/NEMA", kind: "ref", notice: TABLE },
-  { id: "ratex", title: "Marcado ATEX", kind: "ref", notice: TABLE },
-  { id: "rcls", title: "Clases de protección de aparatos", kind: "ref", notice: TABLE },
-  { id: "rcctv", title: "Resoluciones CCTV", kind: "ref", notice: TABLE },
+  { id: "rip", title: "Grados de protección IP/IK/NEMA", kind: "ref" },
+  { id: "ratex", title: "Marcado ATEX", kind: "ref" },
+  { id: "rcls", title: "Clases de protección de aparatos", kind: "ref" },
+  { id: "rcctv", title: "Resoluciones CCTV", kind: "ref", notice: "Solo está la fila vista. La lista hasta 8K no se copió." },
   { id: "rtc", title: "Códigos de colores y datos de termopares", kind: "ref", notice: "Los coeficientes de termopar no están transcritos. No se inventa la tabla." },
-  { id: "ransi", title: "Números de dispositivo estándar ANSI", kind: "ref", notice: TABLE },
-  { id: "racr", title: "Acrónimos de dispositivos", kind: "ref", notice: REF },
-  { id: "rsym", title: "Símbolos eléctricos", kind: "ref", notice: REF },
-  { id: "rworld", title: "Electricidad alrededor del mundo", kind: "ref", notice: TABLE },
-  { id: "rsock", title: "Tipos de enchufes y tomas", kind: "ref", notice: REF },
-  { id: "r60320", title: "Conectores IEC 60320", kind: "ref", notice: REF },
-  { id: "r60309", title: "Tomas C-Form IEC 60309", kind: "ref", notice: REF },
-  { id: "rnema", title: "Conectores NEMA", kind: "ref", notice: REF },
-  { id: "rev", title: "Conectores de recarga para vehículos eléctricos", kind: "ref", notice: REF },
-  { id: "rcol", title: "Códigos de color de cableado", kind: "ref", notice: TABLE },
+  { id: "ransi", title: "Números de dispositivo estándar ANSI", kind: "ref", notice: "Solo están las dos filas vistas." },
+  { id: "racr", title: "Acrónimos de dispositivos", kind: "ref" },
+  { id: "rsym", title: "Símbolos eléctricos", kind: "ref" },
+  { id: "rworld", title: "Electricidad alrededor del mundo", kind: "ref", notice: "Solo está el país visto." },
+  { id: "rsock", title: "Tipos de enchufes y tomas", kind: "ref" },
+  { id: "r60320", title: "Conectores IEC 60320", kind: "ref" },
+  { id: "r60309", title: "Tomas C-Form IEC 60309", kind: "ref" },
+  { id: "rnema", title: "Conectores NEMA", kind: "ref" },
+  { id: "rev", title: "Conectores de recarga para vehículos eléctricos", kind: "ref" },
+  { id: "rcol", title: "Códigos de color de cableado", kind: "ref" },
   { id: "rsi", title: "Prefijos del SI", kind: "ref", lines: ["T 10^12, G 10^9, M 10^6, k 10^3, m 10^-3, µ 10^-6, n 10^-9, p 10^-12."] },
   { id: "runit", title: "Unidades de medida", kind: "ref", lines: ["Las conversiones de esta app están en la pestaña Conversión."] },
-  { id: "rpipe", title: "Diámetros de tubería", kind: "ref", notice: "No hay una tabla de tubería citada. No se elige tubería ni se inventan diámetros." },
+  { id: "rpipe", title: "Diámetros de tubería", kind: "ref", notice: "Solo está la fila vista. No se elige tubería." },
 ]
 
 export const PINOUTS: CatalogItem[] = [
@@ -179,7 +180,11 @@ export const PINOUTS: CatalogItem[] = [
   "Patillaje de tarjeta SIM",
   "Patillaje pantalla LCD 16x2",
   "Patillaje IO-Link",
-].map((title, index) => ({ id: `pin${index + 1}`, title, kind: "ref" as const, notice: PINS }))
+].map((title, index) => {
+  const id = `pin${index + 1}`
+  const partial = ["pin2", "pin3", "pin14", "pin18", "pin24", "pin25", "pin26"].includes(id)
+  return { id, title, kind: "ref" as const, notice: partial ? PINS : undefined }
+})
 
 export function itemsFor(section: SectionId): CatalogItem[] {
   if (section === "principal") return PRINCIPAL

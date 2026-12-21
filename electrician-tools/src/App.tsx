@@ -17,6 +17,8 @@ import {
   VoltageScreen,
 } from "./components/PrincipalScreens"
 import { AwgTable, SheetView } from "./components/SheetView"
+import { ReferenceView } from "./components/ReferenceView"
+import { ConduitSheet, FuseSheet } from "./components/SpecialSheets"
 import { ToolIcon } from "./components/ToolIcon"
 import { FORMULAS } from "./data/formulas"
 import { findItem, itemsFor, PRINCIPAL, MOTOR, CONVERSION, RESOURCES, PINOUTS, type CatalogItem, type SectionId } from "./data/catalog"
@@ -173,7 +175,9 @@ export function App() {
             <h1>{t(opened?.title ?? current?.title ?? "")}</h1>
           </header>
           {opened?.kind === "existing" && openId ? <Existing id={openId} /> : null}
-          {opened?.kind === "calc" && openId ? <SheetView id={openId === "ctemp" && openSectionId === "principal" ? "cabletemp" : openId} /> : null}
+          {opened?.kind === "calc" && openId === "tray" ? <ConduitSheet /> : null}
+          {opened?.kind === "calc" && openId === "fuses" ? <FuseSheet /> : null}
+          {opened?.kind === "calc" && openId && openId !== "tray" && openId !== "fuses" ? <SheetView id={openId === "ctemp" && openSectionId === "principal" ? "cabletemp" : openId} /> : null}
           {opened?.kind === "ref" ? (
             <>
               {opened.notice ? (
@@ -189,6 +193,7 @@ export function App() {
                 </ul>
               ) : null}
               {openId === "awgt" || openId === "imp" ? <AwgTable /> : null}
+              {openId && openId !== "awgt" && openId !== "imp" ? <ReferenceView id={openId} /> : null}
             </>
           ) : null}
           {formula ? (

@@ -55,6 +55,17 @@ import {
   zener,
   type Bag,
 } from "../calc/gallina"
+import {
+  analogScale,
+  capacitorCode,
+  emergencyLight,
+  inductorColors,
+  necMotorFlc,
+  resistorColors,
+  resistorFromValue,
+  smdCode,
+  COLOR_OPTIONS,
+} from "../calc/seen"
 import { done, invalid, missing, type Outcome } from "../calc/outcome"
 import { parseNum } from "../calc/parse"
 import { useLang } from "../i18n/Lang"
@@ -319,6 +330,69 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
         if (c != null) return done("Qr = Qc × 2 × π × f × U²", [{ label: "Potencia reactiva", value: ufToVar(c, u, f), unit: "var", primary: true }])
         return missing("Faltan datos: var o µF.", "Qc = Qr / (2 π f U²)")
       },
+    }
+  }
+  if (id === "rcode") {
+    const band = (bandId: string, label: string): Spec => ({ kind: "sel", id: bandId, label, options: COLOR_OPTIONS })
+    return {
+      initial: { bands: "4", b1: "negro", b2: "negro", b3: "negro", bm: "negro", bt: "oro" },
+      fields: [
+        { kind: "seg", id: "bands", label: "Número de bandas", options: [{ value: "4", label: "4" }, { value: "5", label: "5" }, { value: "6", label: "6" }] },
+        band("b1", "Banda 1"),
+        band("b2", "Banda 2"),
+        { ...band("b3", "Banda 3"), when: (v) => v.bands !== "4" },
+        band("bm", "Multiplicador"),
+        { kind: "sel", id: "bt", label: "Tolerancia", options: [...COLOR_OPTIONS, { value: "ninguno", label: "Sin color" }] },
+      ],
+      run: resistorColors,
+    }
+  }
+  if (id === "rvalue") {
+    return {
+      initial: { r: "4700", tol: "5" },
+      fields: [num("r", "Valor", "Ω"), { kind: "seg", id: "tol", label: "Tolerancia", options: [{ value: "5", label: "5 %" }, { value: "1", label: "1 %" }, { value: "10", label: "10 %" }] }],
+      run: resistorFromValue,
+    }
+  }
+  if (id === "lcode") {
+    const band = (bandId: string, label: string): Spec => ({ kind: "sel", id: bandId, label, options: COLOR_OPTIONS })
+    return {
+      initial: { b1: "negro", b2: "negro", bm: "negro", bt: "negro" },
+      fields: [band("b1", "Banda 1"), band("b2", "Banda 2"), band("bm", "Multiplicador"), band("bt", "Tolerancia")],
+      run: inductorColors,
+    }
+  }
+  if (id === "smd") {
+    return {
+      initial: { code: "103", bs: "0" },
+      fields: [num("code", "Código"), { kind: "switch", id: "bs", label: "Utilice el código BS 1852" }],
+      run: smdCode,
+    }
+  }
+  if (id === "ccode") return { initial: { code: "104" }, fields: [num("code", "Código")], run: capacitorCode }
+  if (id === "analog") {
+    return {
+      initial: { imin: "0", imax: "10", val: "5", omin: "4", omax: "20" },
+      fields: [num("imin", "Entrada mínima"), num("imax", "Entrada máxima"), num("val", "Valor"), num("omin", "Salida mínima"), num("omax", "Salida máxima")],
+      run: analogScale,
+    }
+  }
+  if (id === "emerg") {
+    return {
+      initial: { p: "8", n: "10", u: "230", cos: "0,9" },
+      fields: [num("p", "Potencia del aparato", "W"), num("n", "Cantidad"), num("u", "Tensión monofásica", "V"), num("cos", "Factor de potencia")],
+      run: emergencyLight,
+    }
+  }
+  if (id === "mnec") {
+    return {
+      initial: { sys: "1", u: "115", hp: "1/6" },
+      fields: [
+        { kind: "seg", id: "sys", label: "Tipo de corriente", options: [{ value: "1", label: "Alterna monofásica" }, { value: "3", label: "Alterna trifásica" }] },
+        num("u", "Tensión", "V"),
+        { kind: "sel", id: "hp", label: "Potencia", options: ["1/6", "1/4", "1/3", "1/2", "3/4", "1", "1.5", "2", "3", "5", "7.5", "10", "15", "20", "25", "30", "40", "50", "60", "75", "100", "125", "150", "200", "250", "300", "350", "400", "450", "500"].map((hp) => ({ value: hp, label: `${hp} HP` })) },
+      ],
+      run: necMotorFlc,
     }
   }
   if (id === "cvolt" || id === "camp" || id === "cres") {

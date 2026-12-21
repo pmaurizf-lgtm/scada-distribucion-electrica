@@ -15,6 +15,20 @@ import {
 } from "../src/calc/gallina"
 import { FORMULAS } from "../src/data/formulas"
 import { CONVERSION, MOTOR, PINOUTS, PRINCIPAL, RESOURCES } from "../src/data/catalog"
+import {
+  analogScale,
+  bladeFuse,
+  capacitorCode,
+  diazedFuse,
+  emergencyLight,
+  inductorColors,
+  necConduit,
+  necMotorFlc,
+  resistorColors,
+  resistorFromValue,
+  smdCode,
+} from "../src/calc/seen"
+import { referenceFor } from "../src/data/references"
 
 function primary(outcome: { lines: { primary?: boolean; value: number }[] }) {
   const line = outcome.lines.find((item) => item.primary) ?? outcome.lines[0]
@@ -59,5 +73,35 @@ describe("catálogo Gallina", () => {
     expect(primary(awg)).toBeLessThan(6)
     const spd = surgeRisk({ env: "rural", ng: "1", lpal: "0.02", lpcl: "0", lpah: "0", lpch: "0" })
     expect(spd.badges[0]).toBe("SPD no requerido")
+  })
+
+  it("reproduce los casos vistos de códigos, señales, alumbrado, NEC y fusibles", () => {
+    expect(primary(resistorColors({ bands: "4", b1: "negro", b2: "negro", bm: "negro", bt: "oro" }))).toBe(0)
+    expect(resistorColors({ bands: "4", b1: "negro", b2: "negro", bm: "negro", bt: "oro" }).lines[1].value).toBe(5)
+    expect(resistorFromValue({ r: "4700", tol: "5" }).badges[0]).toContain("Amarillo")
+    expect(primary(smdCode({ code: "103", bs: "0" }))).toBe(10000)
+    expect(primary(capacitorCode({ code: "104" }))).toBe(100)
+    expect(primary(inductorColors({ b1: "negro", b2: "negro", bm: "negro", bt: "negro" }))).toBe(0)
+    expect(primary(analogScale({ imin: "0", imax: "10", val: "5", omin: "4", omax: "20" }))).toBe(12)
+    const light = emergencyLight({ p: "8", n: "10", u: "230", cos: "0.9" })
+    expect(primary(light)).toBeCloseTo(386.473, 2)
+    expect(light.lines[1].value).toBeCloseTo(644.122, 2)
+    expect(light.lines[2].value).toBe(6)
+    const conduit = necConduit({ race: "emt", awg: "14", qty: "3", fill: "40" })
+    expect(conduit.badges[0]).toBe("1/2 [16]")
+    expect(conduit.lines[1].value).toBeCloseTo(0.0291, 4)
+    expect(conduit.lines[2].value).toBeCloseTo(0.304, 3)
+    expect(primary(necMotorFlc({ sys: "1", u: "115", hp: "1/6" }))).toBe(4.4)
+    expect(necMotorFlc({ sys: "3", u: "115", hp: "1/6" }).status).toBe("missing")
+    expect(primary(diazedFuse({ color: "rosa" }))).toBe(2)
+    expect(primary(bladeFuse({ color: "azul oscuro" }))).toBe(500)
+  })
+
+  it("carga SWG 7/0 y el pin 1 de RJ-45 sin inventar el resto de un patillaje parcial", () => {
+    const swg = referenceFor("swg")
+    expect(swg?.tables?.[0].rows[0]).toEqual(["7/0", "126,6769", "12,7000", "0,5000"])
+    expect(referenceFor("pin1")?.tables?.[0].rows[0][2]).toBe("TX+")
+    expect(referenceFor("pin2")?.notice).toMatch(/no se inventa/)
+    expect(PRINCIPAL.some((item) => item.id === "rvalue")).toBe(true)
   })
 })
