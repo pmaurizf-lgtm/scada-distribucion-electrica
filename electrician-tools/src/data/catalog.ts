@@ -98,7 +98,7 @@ export const CONVERSION: CatalogItem[] = [
   { id: "cpow", title: "Conversión de potencia", kind: "calc" },
   { id: "awgt", title: "Tabla de conversión AWG", kind: "ref", lines: ["La tabla usa las secciones AWG ya cargadas en esta app, en mm²."] },
   { id: "swg", title: "Tabla de conversión SWG", kind: "ref" },
-  { id: "imp", title: "Comparación de secciones imperial / métrico", kind: "ref", lines: ["Compara el AWG ya cargado con su sección en mm². SWG no está cargado."] },
+  { id: "imp", title: "Comparación de secciones imperial / métrico", kind: "ref", lines: ["Compara el AWG ya cargado con su sección en mm². La tabla SWG está en su propia ficha."] },
   { id: "csec", title: "Conversión de sección de conductor", kind: "calc" },
   { id: "clen", title: "Conversión de longitud", kind: "calc" },
   { id: "crms", title: "Conversión de tensión (eficaz y pico)", kind: "calc" },

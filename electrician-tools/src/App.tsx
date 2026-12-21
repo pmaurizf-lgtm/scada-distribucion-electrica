@@ -18,6 +18,7 @@ import {
 } from "./components/PrincipalScreens"
 import { AwgTable, SheetView } from "./components/SheetView"
 import { ReferenceView } from "./components/ReferenceView"
+import { referenceFor } from "./data/references"
 import { ConduitSheet, FuseSheet } from "./components/SpecialSheets"
 import { ToolIcon } from "./components/ToolIcon"
 import { FORMULAS } from "./data/formulas"
@@ -180,7 +181,7 @@ export function App() {
           {opened?.kind === "calc" && openId && openId !== "tray" && openId !== "fuses" ? <SheetView id={openId === "ctemp" && openSectionId === "principal" ? "cabletemp" : openId} /> : null}
           {opened?.kind === "ref" ? (
             <>
-              {opened.notice ? (
+              {opened.notice && !(openId && referenceFor(openId)?.notice) ? (
                 <p className="banner miss" role="status">
                   {t(opened.notice)}
                 </p>
