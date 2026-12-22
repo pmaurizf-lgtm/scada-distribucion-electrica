@@ -68,8 +68,44 @@ describe("UNE-HD 60364", () => {
       device: "mcb",
     })
     expect(out.status).toBe("ok")
-    expect(line(out, "Sección comercial", "mm²")).toBe(1.5)
-    expect(line(out, "In comercial", "A")).toBe(10)
+    expect(line(out, "Sección de fase", "mm²")).toBe(1.5)
+    expect(line(out, "Sección de neutro", "mm²")).toBe(1.5)
+    expect(out.lines.find((item) => item.label === "Corriente nominal del dispositivo de protección")?.text).toContain("10")
+    expect(line(out, "Energía específica tolerable", "A²s")).toBeCloseTo(115 * 115 * 1.5 * 1.5, 6)
+  })
+
+  it("muestra la corriente pequeña en mA y el rango de calibres", () => {
+    const out = coordinateCable({
+      system: "1",
+      voltage: 230,
+      powerW: 100,
+      cosPhi: 0.9,
+      lengthM: 20,
+      dropLimitV: 230 * 0.04,
+      method: "A1",
+      ambientC: 30,
+      metal: "cu",
+      insulation: "pvc",
+      circuits: 1,
+      maxSection: 1000,
+      parallelSameConduit: true,
+      allowSmall: false,
+      loadIncreasePct: 0,
+      device: "mcb",
+    })
+    const ib = 100 / (230 * 0.9)
+    const gamma = gammaAt("cu", 70) as number
+    const drop = (2 * 20 * ib * 0.9) / (gamma * 1.5)
+    const loss = 2 * ib * ib * (20 / (gamma * 1.5))
+    expect(out.status).toBe("ok")
+    expect(out.lines.find((item) => item.label === "Corriente de empleo")?.text).toBe("483,092 mA")
+    expect(out.lines.find((item) => item.label === "Corriente nominal del dispositivo de protección")?.text).toBe("6 - 10 - 13 A")
+    expect(line(out, "Ampacidad", "A")).toBeCloseTo(14.5, 6)
+    expect(line(out, "Caída de tensión", "V")).toBeCloseTo(drop, 6)
+    expect(line(out, "Tensión con carga", "V")).toBeCloseTo(230 - drop, 6)
+    expect(line(out, "Pérdida de potencia", "W")).toBeCloseTo(loss, 6)
+    expect(line(out, "Pérdida de potencia", "%")).toBeCloseTo((loss / 100) * 100, 6)
+    expect(out.lines.find((item) => item.label === "Sección del conductor de protección")?.text).toContain("No se calcula")
   })
 
   it("corrige Iz de un cable aislado y rechaza 0,5 mm²", () => {
@@ -187,8 +223,10 @@ describe("NEC, CEC y CEI con celdas citadas", () => {
       pickDevice: true,
     })
     expect(coord.status).toBe("ok")
-    expect(line(coord, "Corriente de cálculo", "A")).toBeCloseTo(12.5, 5)
-    expect(line(coord, "In", "A")).toBe(15)
+    expect(line(coord, "Corriente de empleo", "A")).toBeCloseTo(10, 5)
+    expect(coord.lines.find((item) => item.label === "Corriente nominal del dispositivo de protección")?.text).toContain("15")
+    expect(coord.lines.find((item) => item.label === "Energía específica tolerable")?.text).toContain("No se calcula")
+    expect(coord.lines.find((item) => item.label === "Caída de tensión")?.text).toContain("No se calcula")
     const withDrop = coordinateRaceway({
       code: "cec",
       system: "2",
@@ -206,8 +244,9 @@ describe("NEC, CEC y CEI con celdas citadas", () => {
       pickDevice: true,
     })
     expect(withDrop.status).toBe("ok")
-    expect(line(withDrop, "Corriente de cálculo", "A")).toBeCloseTo(12.5, 5)
-    expect(withDrop.lines.some((item) => item.label === "Caída real")).toBe(true)
+    expect(line(withDrop, "Corriente de empleo", "A")).toBeCloseTo(10, 5)
+    expect(withDrop.lines.some((item) => item.label === "Caída de tensión" && item.unit === "V")).toBe(true)
+    expect(line(withDrop, "Tensión con carga", "V")).toBeGreaterThan(0)
     expect(bareCec().status).toBe("invalid")
     expect(bareCec().lines).toHaveLength(0)
   })

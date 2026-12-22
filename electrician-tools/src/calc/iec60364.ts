@@ -1,3 +1,4 @@
+import { coordResultLines } from "./coordResults"
 import { gammaAt, MATERIALS, type Metal } from "./materials"
 import { done, invalid, type Outcome } from "./outcome"
 
@@ -629,7 +630,7 @@ export function sizeCable(job: CableJob): Outcome {
 }
 
 export function coordinateCable(job: CoordJob): Outcome {
-  const formula = `${SIZE_FORMULA}.  Ib ≤ In ≤ Iz`
+  const formula = `${SIZE_FORMULA}.  Ib ≤ In ≤ Iz.  P = n · I² · R.  E = k²S²`
   if (!(job.loadIncreasePct >= 0)) return invalid("El aumento de carga no puede ser negativo.", formula)
   const ib = designCurrent(job) * (1 + job.loadIncreasePct / 100)
   const ratings = job.device === "fuse" ? FUSE : MCB
@@ -660,8 +661,7 @@ export function coordinateCable(job: CoordJob): Outcome {
       const dropV = (k * job.lengthM * ib * cos) / (gamma * parallel * section)
       if (dropV > job.dropLimitV + 1e-6) continue
       const dropPct = (dropV / job.voltage) * 100
-      const inn = ratings.find((rating) => rating + 1e-9 >= ib && rating <= izTotal + 1e-6)
-      if (inn == null) continue
+      if (!ratings.some((rating) => rating + 1e-9 >= ib && rating <= izTotal + 1e-6)) continue
       const pick: Candidate = {
         section,
         parallel,
@@ -676,23 +676,35 @@ export function coordinateCable(job: CoordJob): Outcome {
         gamma,
         condTemp,
       }
-      const lines = [
-        { label: "Sección comercial", value: section, unit: "mm²", primary: true },
-        { label: "Corriente de diseño Ib", value: ib, unit: "A" },
-        { label: "Iz corregida", value: izOne, unit: "A" },
-        { label: "In comercial", value: inn, unit: "A", primary: true },
-        { label: "Caída real", value: dropV, unit: "V" },
-        { label: "Caída real", value: dropPct, unit: "%" },
-      ]
-      if (parallel > 1) lines.push({ label: "Conductores en paralelo", value: parallel, unit: "" })
+      const employment = designCurrent(job)
+      const shown = coordResultLines({
+        section,
+        parallel,
+        employmentA: employment,
+        ratings,
+        designA: ib,
+        ampacityA: izTotal,
+        dropV,
+        dropPct,
+        voltage: job.voltage,
+        lengthM: job.lengthM,
+        gamma,
+        system: job.system,
+        powerW: job.powerW,
+        metal: job.metal,
+        insulation: job.insulation,
+        energy: "iec",
+      })
       const device = job.device === "fuse" ? "Fusible gG, calibres comerciales." : "Interruptor termomagnético, calibres comerciales."
-      return done(formula, lines, {
+      return done(formula, shown.lines, {
         notes: [
           ...commonNotes(job, pick),
           device,
-          "Se exige Ib ≤ In ≤ Iz del conjunto. La curva B o C no se simula: no hay datos del fabricante.",
+          "La corriente nominal muestra todos los calibres con Ib ≤ In ≤ Iz.",
           job.loadIncreasePct > 0 ? `Ib incluye el aumento de carga del ${job.loadIncreasePct} %.` : "Aumento de carga: 0 %.",
-        ],
+          job.loadIncreasePct > 0 ? "La caída usa la corriente con el aumento de carga. La pérdida usa la corriente de empleo." : "",
+          ...shown.notes,
+        ].filter((note) => note !== ""),
       })
     }
   }

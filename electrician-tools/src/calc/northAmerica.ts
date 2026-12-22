@@ -1,3 +1,4 @@
+import { coordResultLines } from "./coordResults"
 import { gammaAt } from "./materials"
 import { done, invalid, type Outcome } from "./outcome"
 
@@ -274,8 +275,10 @@ export function coordinateRaceway(job: RacewayJob): Outcome {
   const need = sized.lines.find((item) => item.label === "Corriente de cálculo")?.value
   if (!row || iz == null || need == null) return invalid("No se pudo coordinar.", sized.formula)
   const ratings = job.code === "nec" ? NEC_RATINGS : CEC_RATINGS
+  const parallel = sized.lines.find((item) => item.label === "Conductores en paralelo")?.value ?? 1
+  const ampacity = iz * parallel
   const cap = SMALL_CAP[row.id]
-  const ceiling = cap == null ? iz : Math.min(iz, cap)
+  const ceiling = cap == null ? ampacity : Math.min(ampacity, cap)
   const device = ratings.find((rating) => rating + 1e-9 >= need && rating <= ceiling + 1e-9)
   if (device == null) {
     if (job.code === "cec" && need > 400) {
@@ -286,29 +289,41 @@ export function coordinateRaceway(job: RacewayJob): Outcome {
       sized.formula,
     )
   }
-  const dropV = sized.lines.find((item) => item.label === "Caída real" && item.unit === "V")?.value
-  const dropPct = sized.lines.find((item) => item.label === "Caída real" && item.unit === "%")?.value
-  const lines = [
-    { label: "Calibre", value: row.mm2, unit: "mm²", primary: true },
-    { label: "Corriente de cálculo", value: need, unit: "A" },
-    { label: "Ampacidad corregida", value: iz, unit: "A" },
-    { label: "In", value: device, unit: "A", primary: true },
-  ]
-  if (dropV != null && dropPct != null) {
-    lines.push({ label: "Caída real", value: dropV, unit: "V" })
-    lines.push({ label: "Caída real", value: dropPct, unit: "%" })
-  }
-  return done(sized.formula + "; In entre la corriente de cálculo y la ampacidad", lines, {
+  const dropV = sized.lines.find((item) => item.label === "Caída real" && item.unit === "V")?.value ?? null
+  const dropPct = sized.lines.find((item) => item.label === "Caída real" && item.unit === "%")?.value ?? null
+  const employment = sized.lines.find((item) => item.label === "Corriente de la carga")?.value ?? need
+  const gamma = gammaAt("cu", 60)
+  const shown = coordResultLines({
+    section: row.mm2,
+    parallel,
+    employmentA: employment,
+    ratings,
+    designA: need,
+    ampacityA: ampacity,
+    rangeCeilingA: ceiling,
+    dropV,
+    dropPct,
+    voltage: job.voltage,
+    lengthM: job.lengthM,
+    gamma,
+    system: job.system,
+    powerW: job.continuousW + job.noncontinuousW,
+    metal: "cu",
+    insulation: "pvc",
+    energy: "na",
+  })
+  return done(sized.formula + "; In entre la corriente de cálculo y la ampacidad.  P = n · I² · R", shown.lines, {
     notes: [
       ...sized.notes,
       job.code === "nec"
-        ? "In sale de NEC 240.6(A). No se usa el permiso de 240.4(B) de subir al calibre siguiente."
-        : "In sale de la serie de CEC Table 13 citada hasta 400 A. No se usa el salto de Rule 14-104 1) a).",
+        ? "La corriente nominal sale de NEC 240.6(A). No se usa el permiso de 240.4(B) de subir al calibre siguiente."
+        : "La corriente nominal sale de la serie de CEC Table 13 citada hasta 400 A. No se usa el salto de Rule 14-104 1) a).",
       cap != null ? `Tope de conductor pequeño: ${cap} A.` : "Sin tope de conductor pequeño para este calibre.",
       job.lengthM != null && job.dropPct != null
         ? "La caída se comprueba con la longitud y el límite del formulario."
         : "Sin longitud no se comprueba la caída.",
       job.rating === "100" ? "Selector al 100 % de la corriente nominal." : "Selector al 80 % de la corriente nominal.",
+      ...shown.notes,
     ],
     badges: [row.label],
   })

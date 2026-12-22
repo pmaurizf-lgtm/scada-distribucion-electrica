@@ -36,8 +36,7 @@ export function ResultPanel({ outcome }: { outcome: Outcome }) {
         <p key={`${line.label}-${line.unit}-${index}`} className={line.primary ? "primary-line" : "secondary-line"}>
           <span>{t(line.label)}</span>
           <strong>
-            {formatQty(line.value)}
-            {line.unit ? ` ${line.unit}` : ""}
+            {line.text ? t(line.text) : `${formatQty(line.value)}${line.unit ? ` ${line.unit}` : ""}`}
           </strong>
         </p>
       ))}
