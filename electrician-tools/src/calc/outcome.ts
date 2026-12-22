@@ -3,6 +3,7 @@ export type Line = {
   value: number
   unit: string
   primary?: boolean
+  text?: string
 }
 
 export type Outcome = {

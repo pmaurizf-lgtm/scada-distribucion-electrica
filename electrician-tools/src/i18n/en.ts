@@ -336,6 +336,19 @@ export const EN: Record<string, string> = {
   "Sección de fase": "Phase cross-section",
   "Paralelos de fase": "Phase parallels",
   "Sección de neutro": "Neutral cross-section",
+  "Sección del conductor de protección": "Protective conductor cross-section",
+  "Corriente nominal del dispositivo de protección": "Rated current of the protective device",
+  Ampacidad: "Ampacity",
+  "Tensión con carga": "Voltage under load",
+  "Pérdida de potencia": "Power loss",
+  "Energía específica tolerable": "Allowable specific energy",
+  "No se calcula: no hay una regla citada de esa sección.": "Not calculated: there is no cited rule for that cross-section.",
+  "No se calcula: la tabla de K de CEI no está cargada y el formulario no pide K.":
+    "Not calculated: the CEI K table is not loaded and the sheet does not ask for K.",
+  "No se calcula: no hay un k citado de esta norma. El k de IEC no se aplica aquí.":
+    "Not calculated: this standard has no cited k. The IEC k is not applied here.",
+  "No se calcula: falta la longitud.": "Not calculated: the length is missing.",
+  "Sin calibre en el rango.": "No rating in the range.",
   "Paralelos de neutro": "Neutral parallels",
   "1 - A1 Unipolar": "1 - A1 Single-core",
   "2 - A2 Multipolar": "2 - A2 Multi-core",
@@ -471,8 +484,24 @@ export const EN: Record<string, string> = {
   "In comercial": "Standard In",
   "Fusible gG, calibres comerciales.": "gG fuse, standard ratings.",
   "Interruptor termomagnético, calibres comerciales.": "Circuit breaker, standard ratings.",
-  "Se exige Ib ≤ In ≤ Iz del conjunto. La curva B o C no se simula: no hay datos del fabricante.":
-    "Ib ≤ In ≤ Iz of the set is required. Curve B or C is not simulated: manufacturer data is not loaded.",
+  "La corriente nominal muestra todos los calibres con Ib ≤ In ≤ Iz.":
+    "The rated current lists every rating with Ib ≤ In ≤ Iz.",
+  "El neutro queda igual que la fase: no hay una regla citada de neutro reducido.":
+    "The neutral stays equal to the phase: there is no cited rule for a reduced neutral.",
+  "El neutro o el retorno tiene la misma sección que la fase.":
+    "The neutral or the return has the same cross-section as the phase.",
+  "No se comprueba I2 ni la energía que deja pasar el dispositivo: el formulario no pide la curva.":
+    "I2 and the energy let through by the device are not checked: the sheet does not ask for the curve.",
+  "La pérdida usa P = n · I² · R, con R = L / (γ · S · nparalelos) y la corriente de empleo.":
+    "The loss uses P = n · I² · R, with R = L / (γ · S · parallels) and the design current.",
+  "La caída usa la corriente con el aumento de carga. La pérdida usa la corriente de empleo.":
+    "The drop uses the current after the load increase. The loss uses the design current.",
+  "La corriente nominal muestra los calibres de la serie comercial ya usada en la ficha IEC. No es una tabla de calibres CEI.":
+    "The rated current lists the commercial series already used on the IEC sheet. It is not a CEI rating table.",
+  "La corriente nominal sale de NEC 240.6(A). No se usa el permiso de 240.4(B) de subir al calibre siguiente.":
+    "The rated current comes from NEC 240.6(A). The 240.4(B) permission to go up to the next rating is not used.",
+  "La corriente nominal sale de la serie de CEC Table 13 citada hasta 400 A. No se usa el salto de Rule 14-104 1) a).":
+    "The rated current comes from the cited CEC Table 13 series up to 400 A. The Rule 14-104 1) a) step is not used.",
   "Aumento de carga: 0 %.": "Load increase: 0%.",
   "Ningún calibre de la tabla deja sitio a un In comercial con Ib ≤ In ≤ Iz y la caída dentro del límite.":
     "No table size leaves room for a standard In with Ib ≤ In ≤ Iz and the drop within the limit.",
@@ -668,9 +697,14 @@ const PATTERNS: { re: RegExp; en: (m: RegExpMatchArray) => string }[] = [
     en: (m) => `Nearest size: AWG ${m[1]} (${m[2]} mm²).`,
   },
   {
-    re: /^(.+); In entre la corriente de cálculo y la ampacidad$/,
-    en: (m) => `${m[1]}; In between the design current and the ampacity`,
+    re: /^(.+); In entre la corriente de cálculo y la ampacidad\.  P = n · I² · R$/,
+    en: (m) => `${m[1]}; In between the design current and the ampacity.  P = n · I² · R`,
   },
+  {
+    re: /^Energía específica tolerable = k²S², con k = (.+) de IEC 60364-4-43 y S de un conductor\.$/,
+    en: (m) => `Allowable specific energy = k²S², with k = ${m[1]} from IEC 60364-4-43 and S of one conductor.`,
+  },
+  { re: /^(\d+) conductores en paralelo por fase\.$/, en: (m) => `${m[1]} conductors in parallel per phase.` },
 ]
 
 function translateExact(text: string): string {

@@ -339,9 +339,11 @@ button { cursor: pointer; }
 .primary-line ~ .primary-line strong { font-size: 1.45rem; }
 
 .secondary-line strong {
+  display: block;
   color: var(--blue);
   font-size: 1.15rem;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .table-wrap { margin: 0 0 16px; overflow-x: auto; }

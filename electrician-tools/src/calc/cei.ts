@@ -1,3 +1,4 @@
+import { coordResultLines } from "./coordResults"
 import { gammaAt } from "./materials"
 import { done, invalid, type Outcome } from "./outcome"
 
@@ -244,7 +245,7 @@ function currentOf(system: SystemId, voltage: number, powerW: number, cosPhi: nu
 }
 
 export function coordinateCei(job: CeiCoordJob): Outcome {
-  const formula = "Ib ≤ In ≤ Iz; Iz = I0 · k1 · k2 · n"
+  const formula = "Ib ≤ In ≤ Iz; Iz = I0 · k1 · k2 · n.  P = n · I² · R"
   if (job.method !== "1") return invalid("Solo está cargada la pose 1 unipolar.", formula)
   if (job.metal !== "cu") return invalid("La coordinación CEI cargada usa la tabla de cobre. El aluminio no está en esa reproducción.", formula)
   if (job.insulation !== "pvc") {
@@ -284,22 +285,33 @@ export function coordinateCei(job: CeiCoordJob): Outcome {
       if (device == null) continue
       const dropV = (kDrop * job.lengthM * ib * cos) / (gamma * parallel * section)
       if (dropV > dropLimit + 1e-6) continue
-      return done(formula, [
-        { label: "Sección", value: section, unit: "mm²", primary: true },
-        { label: "Ib", value: ib, unit: "A" },
-        { label: "In", value: device, unit: "A", primary: true },
-        { label: "Iz corregida", value: iz, unit: "A" },
-        { label: "Caída real", value: dropV, unit: "V" },
-        { label: "Caída real", value: (dropV / job.voltage) * 100, unit: "%" },
-      ], {
+      const shown = coordResultLines({
+        section,
+        parallel,
+        employmentA: ib0,
+        ratings,
+        designA: ib,
+        ampacityA: iz,
+        dropV,
+        dropPct: (dropV / job.voltage) * 100,
+        voltage: job.voltage,
+        lengthM: job.lengthM,
+        gamma,
+        system: job.system,
+        powerW: job.powerW,
+        metal: "cu",
+        insulation: "pvc",
+        energy: "cei",
+      })
+      return done(formula, shown.lines, {
         notes: [
           "CEI 64-8, coordinación Ib ≤ In ≤ Iz. Portata de CEI-UNEL 35024/1, método 1U, cobre PVC.",
           `k1 = ${k1.toLocaleString("es-ES")}, k2 = ${k2.toLocaleString("es-ES")}.`,
-          "In sale de la serie comercial ya usada en la ficha IEC. No es una tabla de calibres CEI.",
-          "No se comprueba I2 ≤ 1,45 Iz: el formulario no pide la curva del dispositivo.",
+          "La corriente nominal muestra los calibres de la serie comercial ya usada en la ficha IEC. No es una tabla de calibres CEI.",
           "La caída usa γ del cobre a 70 °C, el modelo de conductividad del resto de la app.",
-          parallel > 1 ? `${parallel} conductores en paralelo.` : "Sin paralelos.",
-        ],
+          job.increasePct > 0 ? "La caída usa la corriente con el aumento de carga. La pérdida usa la corriente de empleo." : "",
+          ...shown.notes,
+        ].filter((note) => note !== ""),
       })
     }
   }
