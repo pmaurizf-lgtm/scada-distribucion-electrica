@@ -5,6 +5,8 @@ import { applyUnits } from "../calc/fieldUnits"
 import { invalid } from "../calc/outcome"
 import { NumberField, SegmentField } from "./Fields"
 import { OutcomeBody } from "./ResultPanel"
+import { FormulaSheet } from "./FormulaSheet"
+import type { FormulaBook } from "../data/screenFormulas"
 
 export function CodeTabs<T extends string>({
   value,
@@ -92,21 +94,15 @@ export type Spec = {
   when?: (values: Bag) => boolean
 }
 
-export function FormulaToggle({ lines }: { lines: string[] }) {
-  const { t } = useLang()
+export function FormulaToggle({ lines, book, start }: { lines?: string[]; book?: FormulaBook; start?: string }) {
   const [open, setOpen] = useState(false)
+  const view: FormulaBook = book ?? { pages: { main: { cards: lines ?? [], legend: [] } } }
   return (
     <div className="fx-block">
-      <button type="button" className="fx" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+      <button type="button" className="fx" aria-expanded={open} onClick={() => setOpen(true)}>
         f(x)
       </button>
-      {open ? (
-        <ul className="notes fx-panel">
-          {lines.map((line) => (
-            <li key={line}>{t(line)}</li>
-          ))}
-        </ul>
-      ) : null}
+      {open ? <FormulaSheet book={view} start={start} onClose={() => setOpen(false)} /> : null}
     </div>
   )
 }

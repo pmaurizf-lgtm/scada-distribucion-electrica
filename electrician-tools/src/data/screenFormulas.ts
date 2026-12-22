@@ -1,73 +1,176 @@
 /** Fórmulas que cada ficha de Principal aplica de verdad. */
 
-export const SIZING_FX: Record<"iec" | "nec" | "cec", string[]> = {
-  iec: [
-    "Ib ≤ Iz",
-    "ΔU ≤ ΔUmax",
-    "Ib corriente de empleo (A). Iz ampacidad (A). ΔU caída de tensión (V). ΔUmax máxima caída de tensión (V).",
-    "Se empieza en 1,5 mm² y se sube de sección si Ib > Iz o si la caída supera el máximo.",
-    "Continua: Ib = P / U. Monofásica y bifásica: Ib = P / (U × cos φ). Trifásica: Ib = P / (√3 × U × cos φ).",
-    "Bifásica no usa √3. Su Iz sale de la columna citada de 2 conductores cargados.",
-  ],
-  nec: [
-    "Inon-cont + 1,25 Icont ≤ Iz",
-    "ΔU ≤ ΔUmax",
-    "Inon-cont carga no continua (A). Icont carga continua (A). Iz ampacidad (A). ΔU caída de tensión (V). ΔUmax máxima caída de tensión (V).",
-    "Se empieza en 14 AWG.",
-    "Continua: I = P / U. Monofásica y bifásica: I = P / (U × cos φ). Trifásica: I = P / (√3 × U × cos φ).",
-    "Bifásica no usa √3. La tabla citada admite hasta 3 conductores cargados.",
-  ],
-  cec: [
-    "En canaleta o conducto: Inon-cont + (100/80) Icont ≤ Iz",
-    "Único al aire libre: Inon-cont + (100/70) Icont ≤ Iz",
-    "ΔU ≤ ΔUmax",
-    "Inon-cont carga no continua (A). Icont carga continua (A). Iz ampacidad (A). ΔU caída de tensión (V). ΔUmax máxima caída de tensión (V).",
-    "Se empieza en 14 AWG.",
-    "Esta pestaña calcula en canaleta o conducto. No hay tabla citada de conductor único al aire libre, así que esa desigualdad no se aplica.",
-    "Continua: I = P / U. Monofásica y bifásica: I = P / (U × cos φ). Trifásica: I = P / (√3 × U × cos φ).",
-  ],
+export type LegendItem = { symbol: string; text: string }
+
+export type FlowNode =
+  | { kind: "step"; text: string }
+  | { kind: "ask"; text: string; no: string; loop?: boolean }
+  | { kind: "end"; text: string }
+
+export type FormulaPage = {
+  cards: string[]
+  legend: LegendItem[]
+  flow?: FlowNode[]
+  note?: string
 }
 
-export const COORD_FX: Record<"iec" | "cei" | "nec" | "cec", string[]> = {
-  iec: [
-    "Interruptor: Ib ≤ In ≤ Iz",
-    "Fusible: Ib ≤ In ≤ Iz, con If = 1,6 In y If ≤ 1,45 Iz",
-    "ΔU ≤ ΔUmax",
-    "Ib = P / (U × cos φ) en monofásica y bifásica. En trifásica, Ib = P / (√3 × U × cos φ).",
-  ],
-  cei: [
-    "Ib ≤ In ≤ Iz",
-    "Iz = I0 × k1 × k2 × n",
-    "ΔU ≤ ΔUmax",
-    "Solo pose 1, cobre y PVC. Bifásica usa la columna citada de 2 conductores. Ib = P / (U × cos φ).",
-  ],
-  nec: [
-    "Al 80 %: Inon-cont + 1,25 Icont ≤ In ≤ Iz",
-    "Al 100 %: Inon-cont + Icont ≤ In ≤ Iz",
-    "ΔU ≤ ΔUmax",
-    "Bifásica: I = P / (U × cos φ). No se usa √3.",
-  ],
-  cec: [
-    "Al 80 %, en canaleta o conducto: Inon-cont + (100/80) Icont ≤ In ≤ Iz",
-    "Al 100 %, en canaleta o conducto: Inon-cont + Icont ≤ In ≤ Iz",
-    "ΔU ≤ ΔUmax",
-    "Esta pestaña no calcula el conductor único al aire libre.",
-    "Bifásica: I = P / (U × cos φ). No se usa √3.",
-  ],
+export type FormulaBook = {
+  tabs?: { id: string; label: string }[]
+  pages: Record<string, FormulaPage>
 }
 
-export const INSULATED_FX: Record<"iec" | "cei" | "nec" | "cec", string[]> = {
-  iec: ["Iz = Iz_tabla × kt × kg × n", "kt de B.52.14 y kg de B.52.17. Sin celda citada no hay amperios."],
-  cei: ["Iz = I0 × k1 × k2 × n", "Solo método 1, cobre y PVC. Una sección que la tabla no publica no se calcula."],
-  nec: ["Iz = I_tabla × kt × kg × n", "NEC Table 310.16, cobre, 60 °C. Un calibre fuera de la tabla no se rellena."],
-  cec: ["Iz = I_tabla × kt × kg × n", "CEC Table 2, cobre, 60 °C. Un calibre fuera de la tabla no se rellena."],
+const IEC_LEGEND: LegendItem[] = [
+  { symbol: "Ib", text: "corriente de empleo (A)" },
+  { symbol: "Iz", text: "ampacidad (A)" },
+  { symbol: "ΔU", text: "caída de tensión (V)" },
+  { symbol: "ΔUmax", text: "máxima caída de tensión (V)" },
+]
+
+const NA_LEGEND: LegendItem[] = [
+  { symbol: "Inon-cont", text: "carga no continua (A)" },
+  { symbol: "Icont", text: "carga continua (A)" },
+  { symbol: "Iz", text: "ampacidad (A)" },
+  { symbol: "ΔU", text: "caída de tensión (V)" },
+  { symbol: "ΔUmax", text: "máxima caída de tensión (V)" },
+]
+
+const DROP_ASK: FlowNode = { kind: "ask", text: "Comprobación de la caída: ΔU ≤ ΔUmax?", no: "Aumentar la sección", loop: true }
+
+export const SIZING_BOOK: FormulaBook = {
+  tabs: [
+    { id: "iec", label: "IEC" },
+    { id: "nec", label: "NEC" },
+    { id: "cec", label: "CEC" },
+  ],
+  pages: {
+    iec: {
+      flow: [
+        { kind: "step", text: "Inicio sección = 1,5 mm²" },
+        { kind: "step", text: "Cálculo de la corriente de empleo (Ib)" },
+        { kind: "ask", text: "Elección de la sección: Ib ≤ Iz?", no: "Aumentar la sección", loop: true },
+        DROP_ASK,
+        { kind: "end", text: "Fin" },
+      ],
+      cards: ["Ib ≤ Iz", "ΔU ≤ ΔUmax"],
+      legend: IEC_LEGEND,
+      note: "Bifásica: Ib = P / (U × cos φ), sin √3. Iz sale de la columna citada de 2 conductores cargados.",
+    },
+    nec: {
+      flow: [
+        { kind: "step", text: "Inicio 14 AWG" },
+        { kind: "step", text: "Cálculo de la corriente de diseño (cargas continuas y no continuas)" },
+        { kind: "ask", text: "Inon-cont + 1,25 Icont ≤ Iz?", no: "Aumentar el calibre", loop: true },
+        DROP_ASK,
+        { kind: "end", text: "Fin" },
+      ],
+      cards: ["Inon-cont + 1,25 Icont ≤ Iz", "ΔU ≤ ΔUmax"],
+      legend: NA_LEGEND,
+      note: "Bifásica: I = P / (U × cos φ), sin √3. La tabla citada admite hasta 3 conductores cargados.",
+    },
+    cec: {
+      flow: [
+        { kind: "step", text: "Inicio 14 AWG" },
+        { kind: "step", text: "Cálculo de la corriente de diseño" },
+        { kind: "ask", text: "En canaleta o conducto: Inon-cont + (100/80) Icont ≤ Iz?", no: "Aumentar el calibre", loop: true },
+        { kind: "ask", text: "Al aire libre: Inon-cont + (100/70) Icont ≤ Iz?", no: "Aumentar el calibre", loop: true },
+        DROP_ASK,
+        { kind: "end", text: "Fin" },
+      ],
+      cards: [
+        "En canaleta o conducto: Inon-cont + (100/80) Icont ≤ Iz",
+        "Único al aire libre: Inon-cont + (100/70) Icont ≤ Iz",
+        "ΔU ≤ ΔUmax",
+      ],
+      legend: NA_LEGEND,
+      note: "Esta pestaña calcula en canaleta o conducto. No hay tabla citada de conductor único al aire libre, así que esa desigualdad no se aplica.",
+    },
+  },
 }
 
-export const MINERAL_FX: Record<"iec" | "cei" | "nec" | "cec", string[]> = {
-  iec: ["Iz = Iz_tabla × kt × kg × n", "Aislamiento mineral, columnas citadas. Sin celda no hay amperios."],
-  cei: ["Iz = I0 × k1 × n", "Solo pose 11 revestida de PVC. Sin celda no hay amperios."],
-  nec: ["Iz = I_tabla × n", "NEC Table 310.21, cobre desnudo. Un calibre que la tabla no trae no se calcula."],
-  cec: ["No hay reproducción citada de la tabla de desnudos CEC. Esta pestaña avisa y no da amperios."],
+function cardsOf(lines: string[], legend: LegendItem[] = []): FormulaPage {
+  return { cards: lines, legend }
+}
+
+export const COORD_BOOK: FormulaBook = {
+  tabs: [
+    { id: "iec", label: "IEC" },
+    { id: "cei", label: "CEI" },
+    { id: "nec", label: "NEC" },
+    { id: "cec", label: "CEC" },
+  ],
+  pages: {
+    iec: cardsOf(
+      ["Interruptor: Ib ≤ In ≤ Iz", "Fusible: Ib ≤ In ≤ Iz, con If = 1,6 In y If ≤ 1,45 Iz", "ΔU ≤ ΔUmax"],
+      [
+        { symbol: "Ib", text: "corriente de empleo (A)" },
+        { symbol: "In", text: "corriente nominal del dispositivo (A)" },
+        { symbol: "Iz", text: "ampacidad (A)" },
+        { symbol: "If", text: "corriente convencional de fusión (A)" },
+        { symbol: "ΔU", text: "caída de tensión (V)" },
+        { symbol: "ΔUmax", text: "máxima caída de tensión (V)" },
+      ],
+    ),
+    cei: cardsOf(
+      ["Ib ≤ In ≤ Iz", "Iz = I0 × k1 × k2 × n", "ΔU ≤ ΔUmax"],
+      [
+        { symbol: "Ib", text: "corriente de empleo (A)" },
+        { symbol: "In", text: "corriente nominal del dispositivo (A)" },
+        { symbol: "Iz", text: "ampacidad corregida (A)" },
+        { symbol: "I0", text: "ampacidad de tabla (A)" },
+        { symbol: "ΔU", text: "caída de tensión (V)" },
+        { symbol: "ΔUmax", text: "máxima caída de tensión (V)" },
+      ],
+    ),
+    nec: cardsOf(
+      ["Al 80 %: Inon-cont + 1,25 Icont ≤ In ≤ Iz", "Al 100 %: Inon-cont + Icont ≤ In ≤ Iz", "ΔU ≤ ΔUmax"],
+      [
+        { symbol: "Inon-cont", text: "carga no continua (A)" },
+        { symbol: "Icont", text: "carga continua (A)" },
+        { symbol: "In", text: "corriente nominal del dispositivo (A)" },
+        { symbol: "Iz", text: "ampacidad (A)" },
+        { symbol: "ΔU", text: "caída de tensión (V)" },
+        { symbol: "ΔUmax", text: "máxima caída de tensión (V)" },
+      ],
+    ),
+    cec: cardsOf(
+      ["Al 80 %, en canaleta o conducto: Inon-cont + (100/80) Icont ≤ In ≤ Iz", "Al 100 %, en canaleta o conducto: Inon-cont + Icont ≤ In ≤ Iz", "ΔU ≤ ΔUmax"],
+      [
+        { symbol: "Inon-cont", text: "carga no continua (A)" },
+        { symbol: "Icont", text: "carga continua (A)" },
+        { symbol: "In", text: "corriente nominal del dispositivo (A)" },
+        { symbol: "Iz", text: "ampacidad (A)" },
+        { symbol: "ΔU", text: "caída de tensión (V)" },
+        { symbol: "ΔUmax", text: "máxima caída de tensión (V)" },
+      ],
+    ),
+  },
+}
+
+const AMP_TABS = [
+  { id: "iec", label: "IEC" },
+  { id: "cei", label: "CEI" },
+  { id: "nec", label: "NEC" },
+  { id: "cec", label: "CEC" },
+]
+
+export const INSULATED_BOOK: FormulaBook = {
+  tabs: AMP_TABS,
+  pages: {
+    iec: cardsOf(["Iz = Iz_tabla × kt × kg × n"], [{ symbol: "Iz", text: "ampacidad corregida (A)" }]),
+    cei: cardsOf(["Iz = I0 × k1 × k2 × n"], [{ symbol: "Iz", text: "ampacidad corregida (A)" }, { symbol: "I0", text: "ampacidad de tabla (A)" }]),
+    nec: cardsOf(["Iz = I_tabla × kt × kg × n"], [{ symbol: "Iz", text: "ampacidad corregida (A)" }]),
+    cec: cardsOf(["Iz = I_tabla × kt × kg × n"], [{ symbol: "Iz", text: "ampacidad corregida (A)" }]),
+  },
+}
+
+export const MINERAL_BOOK: FormulaBook = {
+  tabs: AMP_TABS,
+  pages: {
+    iec: cardsOf(["Iz = Iz_tabla × kt × kg × n"], [{ symbol: "Iz", text: "ampacidad corregida (A)" }]),
+    cei: cardsOf(["Iz = I0 × k1 × n"], [{ symbol: "Iz", text: "ampacidad corregida (A)" }, { symbol: "I0", text: "ampacidad de tabla (A)" }]),
+    nec: cardsOf(["Iz = I_tabla × n"], [{ symbol: "Iz", text: "ampacidad corregida (A)" }]),
+    cec: cardsOf(["No hay reproducción citada de la tabla de desnudos CEC. Esta pestaña avisa y no da amperios."]),
+  },
 }
 
 const FIXED: Record<string, string[]> = {
@@ -87,19 +190,11 @@ const FIXED: Record<string, string[]> = {
     "Corriente / Potencia. Continua: U = P / I. Monofásica y bifásica: U = P / (I × cos φ). Trifásica: U = P / (√3 × I × cos φ).",
     "Corriente / Resistencia: U = I × R.",
   ],
-  active: [
-    "Continua: P = U × I.",
-    "Monofásica y bifásica: P = U × I × cos φ.",
-    "Trifásica: P = √3 × U × I × cos φ.",
-  ],
+  active: ["Continua: P = U × I.", "Monofásica y bifásica: P = U × I × cos φ.", "Trifásica: P = √3 × U × I × cos φ."],
   apparent: ["Monofásica y bifásica: S = U × I.", "Trifásica: S = √3 × U × I.", "Continua: S = U × I."],
   reactive: ["Monofásica y bifásica: Q = U × I × sen φ.", "Trifásica: Q = √3 × U × I × sen φ.", "Continua: Q = 0."],
   pf: ["Monofásica y bifásica: cos φ = P / (U × I).", "Trifásica: cos φ = P / (√3 × U × I)."],
-  resistance: [
-    "Continua: R = U / I.",
-    "Monofásica y bifásica: R = (U / I) × cos φ.",
-    "Trifásica: R = (U / (√3 × I)) × cos φ.",
-  ],
+  resistance: ["Continua: R = U / I.", "Monofásica y bifásica: R = (U / I) × cos φ.", "Trifásica: R = (U / (√3 × I)) × cos φ."],
   impedance: ["Monofásica y bifásica: Z = U / I.", "Trifásica: Z = U / (√3 × I)."],
   lmax: [
     "L = ΔU × γ × n × S / (k × I × cos φ)",
@@ -142,10 +237,7 @@ const FIXED: Record<string, string[]> = {
   cabletemp: ["Δθc = Δθz × (Ic / Iz)²", "θc = θamb + Δθc"],
   loss: ["P = I² × R × n", "n = 2 en continua, monofásica y bifásica. n = 3 en trifásica."],
   neut: ["IN = √(IA² + IB² + IC² − IA×IB − IB×IC − IA×IC)"],
-  dist: [
-    "ΔU = k × I × (R × cos φ + X × sen φ) × L × (n + 1) / 2",
-    "k = 2 en continua, monofásica y bifásica. k = √3 en trifásica.",
-  ],
+  dist: ["ΔU = k × I × (R × cos φ + X × sen φ) × L × (n + 1) / 2", "k = 2 en continua, monofásica y bifásica. k = √3 en trifásica."],
   rcode: ["IEC 60062: dígitos × multiplicador. La última banda es la tolerancia."],
   rvalue: ["El valor se escribe con las bandas IEC 60062 de la tolerancia elegida."],
   smd: ["Tres cifras: las dos primeras × 10^tercera. Con BS 1852, la letra marca el decimal."],
@@ -172,4 +264,10 @@ const FIXED: Record<string, string[]> = {
 
 export function formulasFor(id: string): string[] | null {
   return FIXED[id] ?? null
+}
+
+export function bookFor(id: string): FormulaBook | null {
+  const lines = formulasFor(id)
+  if (!lines) return null
+  return { pages: { main: cardsOf(lines) } }
 }

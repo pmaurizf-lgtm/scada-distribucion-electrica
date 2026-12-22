@@ -472,12 +472,121 @@ button { cursor: pointer; }
   font-family: ui-monospace, monospace;
 }
 
-.fx-panel {
-  margin: 8px 0 0;
-  padding: 12px 12px 12px 28px;
+.fx-screen {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--ink);
+  padding: calc(12px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom));
+}
+
+.fx-head h2 { margin: 0 0 12px; font-size: 1.2rem; }
+
+.fx-body {
+  flex: 1;
+  overflow: auto;
+  padding-bottom: 12px;
+}
+
+.fx-flow {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+.fx-node { display: flex; flex-direction: column; align-items: center; }
+
+.fx-step, .fx-end, .fx-ask, .fx-no, .fx-card {
+  width: 100%;
+  border-radius: 16px;
   background: var(--card);
   border: 1px solid var(--line);
+  padding: 12px 14px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.fx-end { border-color: var(--green); color: #d8ffe9; }
+
+.fx-ask {
+  border-radius: 18px;
+  border-color: var(--blue);
+  background: #102033;
+}
+
+.fx-node:not(:last-child)::after {
+  content: "";
+  width: 2px;
+  height: 16px;
+  background: var(--line);
+}
+
+.fx-branch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.fx-no, .fx-yes { text-align: center; }
+
+.fx-no b, .fx-yes b { display: block; margin-bottom: 4px; }
+
+.fx-no b { color: var(--amber); }
+
+.fx-yes {
   border-radius: 16px;
+  border: 1px solid var(--green);
+  background: #163528;
+  padding: 12px 14px;
+}
+
+.fx-yes b { color: #d8ffe9; }
+
+.fx-no i {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-style: normal;
+  font-weight: 600;
+  font-size: 0.82rem;
+}
+
+.fx-cards { display: grid; gap: 10px; }
+
+.fx-card {
+  margin: 0;
+  font-size: 1.05rem;
+  letter-spacing: 0.01em;
+}
+
+.fx-legend {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--blue);
+  font-weight: 700;
+}
+
+.fx-legend li { margin: 0 0 6px; }
+
+.fx-legend strong { font-weight: 900; }
+
+.fx-note { color: var(--muted); font-size: 0.92rem; }
+
+.fx-ok {
+  width: 100%;
+  min-height: 56px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--green);
+  color: #062214;
+  font-size: 1.15rem;
+  font-weight: 900;
 }
 
 .calc-go {

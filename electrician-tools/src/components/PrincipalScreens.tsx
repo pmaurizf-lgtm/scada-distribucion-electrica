@@ -36,7 +36,7 @@ import {
 import { invalid, missing, type Outcome } from "../calc/outcome"
 import { parseFactor, parseNum } from "../calc/parse"
 import { useLang } from "../i18n/Lang"
-import { COORD_FX, INSULATED_FX, MINERAL_FX, SIZING_FX, formulasFor } from "../data/screenFormulas"
+import { COORD_BOOK, INSULATED_BOOK, MINERAL_BOOK, SIZING_BOOK, formulasFor } from "../data/screenFormulas"
 import { CodeTabs, FormulaToggle, GenericForm, type Bag, type Spec } from "./controls"
 
 function TypesHint() {
@@ -365,7 +365,7 @@ export function SizingScreen() {
           { id: "cec", label: "CEC" },
         ]}
       />
-      <FormulaToggle lines={SIZING_FX[code]} />
+      <FormulaToggle book={SIZING_BOOK} start={code} />
       {code === "iec" ? (
         <GenericForm initial={iecSizeInitial} fields={sizeFields("Tipo de instalación", IEC_METHODS.map((item) => ({ value: item.id, label: item.label })))} run={runSize} />
       ) : null}
@@ -471,7 +471,7 @@ export function CoordScreen() {
           { id: "cec", label: "CEC" },
         ]}
       />
-      <FormulaToggle lines={COORD_FX[code]} />
+      <FormulaToggle book={COORD_BOOK} start={code} />
       {code === "iec" ? <GenericForm initial={coordInitial} fields={coordBase} run={runCoord} /> : null}
       {code === "cei" ? (
         <GenericForm
@@ -562,7 +562,7 @@ export function InsulatedScreen() {
   return (
     <>
       <CodeTabs value={code} onChange={setCode} options={[{ id: "iec", label: "IEC" }, { id: "cei", label: "CEI" }, { id: "nec", label: "NEC" }, { id: "cec", label: "CEC" }]} />
-      <FormulaToggle lines={INSULATED_FX[code]} />
+      <FormulaToggle book={INSULATED_BOOK} start={code} />
       {code === "iec" ? (
         <GenericForm
           initial={{ method: "A1", metal: "cu", insul: "pvc", section: "0.5", ambient: "30", loaded: "2", parallel: "1", circuits: "1", reduce: "1" }}
@@ -660,7 +660,7 @@ export function MineralScreen() {
   return (
     <>
       <CodeTabs value={code} onChange={setCode} options={[{ id: "iec", label: "IEC" }, { id: "cei", label: "CEI" }, { id: "nec", label: "NEC" }, { id: "cec", label: "CEC" }]} />
-      <FormulaToggle lines={MINERAL_FX[code]} />
+      <FormulaToggle book={MINERAL_BOOK} start={code} />
       {code === "iec" ? (
         <GenericForm
           initial={{ method: "C", metal: "cu", kind: "pvc", series: "750", section: "1.5", formation: "2", parallel: "1", ambient: "30", circuits: "1" }}

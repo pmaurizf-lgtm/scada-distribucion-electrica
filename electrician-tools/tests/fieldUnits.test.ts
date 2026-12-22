@@ -4,7 +4,7 @@ import { currentFrom } from "../src/calc/linecalcs"
 import { sizeCable } from "../src/calc/iec60364"
 import { emergencyLight } from "../src/calc/seen"
 import { solvePower3 } from "../src/calc/power"
-import { SIZING_FX } from "../src/data/screenFormulas"
+import { SIZING_BOOK } from "../src/data/screenFormulas"
 
 describe("unidades de los campos", () => {
   it("ofrece las listas vistas y convierte a la unidad del cálculo", () => {
@@ -123,9 +123,11 @@ describe("unidades de los campos", () => {
   })
 
   it("el f(x) de dimensionado cambia con la norma", () => {
-    expect(SIZING_FX.iec[0]).toBe("Ib ≤ Iz")
-    expect(SIZING_FX.nec[0]).toContain("1,25")
-    expect(SIZING_FX.cec[0]).toContain("100/80")
-    expect(SIZING_FX.iec.join(" ")).not.toContain("1,25")
+    expect(SIZING_BOOK.pages.iec.cards[0]).toBe("Ib ≤ Iz")
+    expect(SIZING_BOOK.pages.nec.cards[0]).toContain("1,25")
+    expect(SIZING_BOOK.pages.cec.cards[0]).toContain("100/80")
+    expect(SIZING_BOOK.pages.iec.cards.join(" ")).not.toContain("1,25")
+    expect(SIZING_BOOK.pages.iec.flow?.[0]).toEqual({ kind: "step", text: "Inicio sección = 1,5 mm²" })
+    expect(SIZING_BOOK.pages.nec.flow?.[0]).toEqual({ kind: "step", text: "Inicio 14 AWG" })
   })
 })
