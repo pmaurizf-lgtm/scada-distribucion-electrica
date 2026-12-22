@@ -4,7 +4,6 @@ import { useLang } from "../i18n/Lang"
 
 const FLOW_W = 340
 const MAIN_X = 222
-const RAIL_X = 10
 const BOX_W = 176
 const DIA_W = 100
 const SIDE_X = 62
@@ -103,13 +102,13 @@ function Flow({ nodes }: { nodes: FlowNode[] }) {
                 <rect x="14" y={part.top + part.h + 10} width="108" height="44" rx="4" fill="#141b24" stroke="#f0b429" strokeWidth="2" />
                 <Lines x={SIDE_X + 6} y={part.top + part.h + 36} lines={wrap(t(node.no), 13)} fill="#e8eef4" />
                 <path
-                  d={`M ${SIDE_X} ${part.top + part.h + 54} L ${SIDE_X} ${part.top + part.h + 72} L ${RAIL_X} ${part.top + part.h + 72} L ${RAIL_X} ${part.mid + 22} L ${MAIN_X - DIA_W + (22 / (part.h / 2)) * DIA_W} ${part.mid + 22}`}
+                  d={`M ${SIDE_X} ${part.top + part.h + 54} L ${SIDE_X} ${part.top + part.h + 72} L 148 ${part.top + part.h + 72} L 148 ${part.mid + 28} L ${MAIN_X - DIA_W + (28 / (part.h / 2)) * DIA_W} ${part.mid + 28}`}
                   fill="none"
                   stroke="#f0b429"
                   strokeWidth="2"
                   markerEnd="url(#fx-arrow-back)"
                 />
-                <text x={RAIL_X + 14} y={part.mid + 8} fill="#f0b429" fontSize="10" fontWeight="700">
+                <text x="154" y={part.top + part.h + 68} fill="#f0b429" fontSize="10" fontWeight="700">
                   vuelve
                 </text>
               </>
