@@ -49,15 +49,18 @@ function Flow({ nodes }: { nodes: FlowNode[] }) {
     const lines = wrap(t(node.text), node.kind === "ask" ? 18 : 22)
     const h = node.kind === "ask" ? Math.max(96, 40 + lines.length * 14) : node.kind === "start" || node.kind === "end" ? 40 : Math.max(44, 18 + lines.length * 14)
     parts.push({ node, top: y, h, mid: y + h / 2 })
-    y += h + (node.kind === "ask" ? 96 : 28)
+    y += h + (node.kind === "ask" ? 118 : 28)
   }
-  const height = y
+  const height = y + 36
 
   return (
     <svg className="fx-flow" viewBox={`0 0 ${FLOW_W} ${height}`} role="img" aria-label={t("Diagrama de flujo")}>
       <defs>
         <marker id="fx-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
           <path d="M 0 0 L 10 5 L 0 10 z" fill="#9aabbc" />
+        </marker>
+        <marker id="fx-arrow-back" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#f0b429" />
         </marker>
       </defs>
       {parts.map((part, index) => {
@@ -100,13 +103,13 @@ function Flow({ nodes }: { nodes: FlowNode[] }) {
                 <rect x="14" y={part.top + part.h + 10} width="108" height="44" rx="4" fill="#141b24" stroke="#f0b429" strokeWidth="2" />
                 <Lines x={SIDE_X + 6} y={part.top + part.h + 36} lines={wrap(t(node.no), 13)} fill="#e8eef4" />
                 <path
-                  d={`M ${SIDE_X} ${part.top + part.h + 54} L ${SIDE_X} ${part.top + part.h + 68} L ${RAIL_X} ${part.top + part.h + 68} L ${RAIL_X} ${part.mid + 16} L ${MAIN_X - DIA_W + 18} ${part.mid + 16}`}
+                  d={`M ${SIDE_X} ${part.top + part.h + 54} L ${SIDE_X} ${part.top + part.h + 72} L ${RAIL_X} ${part.top + part.h + 72} L ${RAIL_X} ${part.mid + 22} L ${MAIN_X - DIA_W + (22 / (part.h / 2)) * DIA_W} ${part.mid + 22}`}
                   fill="none"
                   stroke="#f0b429"
                   strokeWidth="2"
-                  markerEnd="url(#fx-arrow)"
+                  markerEnd="url(#fx-arrow-back)"
                 />
-                <text x={RAIL_X + 16} y={part.top + part.h + 80} fill="#f0b429" fontSize="10" fontWeight="700">
+                <text x={RAIL_X + 14} y={part.mid + 8} fill="#f0b429" fontSize="10" fontWeight="700">
                   vuelve
                 </text>
               </>
