@@ -492,14 +492,13 @@ button { cursor: pointer; }
 }
 
 .fx-flow {
-  list-style: none;
+  display: block;
+  width: 100%;
+  height: auto;
   margin: 0 0 16px;
-  padding: 0;
 }
 
-.fx-node { display: flex; flex-direction: column; align-items: center; }
-
-.fx-step, .fx-end, .fx-ask, .fx-no, .fx-card {
+.fx-card {
   width: 100%;
   border-radius: 16px;
   background: var(--card);
@@ -507,53 +506,6 @@ button { cursor: pointer; }
   padding: 12px 14px;
   text-align: center;
   font-weight: 700;
-}
-
-.fx-end { border-color: var(--green); color: #d8ffe9; }
-
-.fx-ask {
-  border-radius: 18px;
-  border-color: var(--blue);
-  background: #102033;
-}
-
-.fx-node:not(:last-child)::after {
-  content: "";
-  width: 2px;
-  height: 16px;
-  background: var(--line);
-}
-
-.fx-branch {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  width: 100%;
-  margin-top: 8px;
-}
-
-.fx-no, .fx-yes { text-align: center; }
-
-.fx-no b, .fx-yes b { display: block; margin-bottom: 4px; }
-
-.fx-no b { color: var(--amber); }
-
-.fx-yes {
-  border-radius: 16px;
-  border: 1px solid var(--green);
-  background: #163528;
-  padding: 12px 14px;
-}
-
-.fx-yes b { color: #d8ffe9; }
-
-.fx-no i {
-  display: block;
-  margin-top: 6px;
-  color: var(--muted);
-  font-style: normal;
-  font-weight: 600;
-  font-size: 0.82rem;
 }
 
 .fx-cards { display: grid; gap: 10px; }

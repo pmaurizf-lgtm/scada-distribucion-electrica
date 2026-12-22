@@ -3,8 +3,9 @@
 export type LegendItem = { symbol: string; text: string }
 
 export type FlowNode =
+  | { kind: "start"; text: string }
   | { kind: "step"; text: string }
-  | { kind: "ask"; text: string; no: string; loop?: boolean }
+  | { kind: "ask"; text: string; no: string }
   | { kind: "end"; text: string }
 
 export type FormulaPage = {
@@ -34,7 +35,7 @@ const NA_LEGEND: LegendItem[] = [
   { symbol: "ΔUmax", text: "máxima caída de tensión (V)" },
 ]
 
-const DROP_ASK: FlowNode = { kind: "ask", text: "Comprobación de la caída: ΔU ≤ ΔUmax?", no: "Aumentar la sección", loop: true }
+const DROP_ASK: FlowNode = { kind: "ask", text: "ΔU ≤ ΔUmax?", no: "Aumentar la sección" }
 
 export const SIZING_BOOK: FormulaBook = {
   tabs: [
@@ -45,9 +46,10 @@ export const SIZING_BOOK: FormulaBook = {
   pages: {
     iec: {
       flow: [
-        { kind: "step", text: "Inicio sección = 1,5 mm²" },
+        { kind: "start", text: "Inicio" },
+        { kind: "step", text: "Sección = 1,5 mm²" },
         { kind: "step", text: "Cálculo de la corriente de empleo (Ib)" },
-        { kind: "ask", text: "Elección de la sección: Ib ≤ Iz?", no: "Aumentar la sección", loop: true },
+        { kind: "ask", text: "Ib ≤ Iz?", no: "Aumentar la sección" },
         DROP_ASK,
         { kind: "end", text: "Fin" },
       ],
@@ -57,10 +59,11 @@ export const SIZING_BOOK: FormulaBook = {
     },
     nec: {
       flow: [
-        { kind: "step", text: "Inicio 14 AWG" },
-        { kind: "step", text: "Cálculo de la corriente de diseño (cargas continuas y no continuas)" },
-        { kind: "ask", text: "Inon-cont + 1,25 Icont ≤ Iz?", no: "Aumentar el calibre", loop: true },
-        DROP_ASK,
+        { kind: "start", text: "Inicio" },
+        { kind: "step", text: "Calibre = 14 AWG" },
+        { kind: "step", text: "Corriente de diseño: cargas continuas y no continuas" },
+        { kind: "ask", text: "Inon-cont + 1,25 Icont ≤ Iz?", no: "Aumentar el calibre" },
+        { kind: "ask", text: "ΔU ≤ ΔUmax?", no: "Aumentar el calibre" },
         { kind: "end", text: "Fin" },
       ],
       cards: ["Inon-cont + 1,25 Icont ≤ Iz", "ΔU ≤ ΔUmax"],
@@ -69,11 +72,12 @@ export const SIZING_BOOK: FormulaBook = {
     },
     cec: {
       flow: [
-        { kind: "step", text: "Inicio 14 AWG" },
+        { kind: "start", text: "Inicio" },
+        { kind: "step", text: "Calibre = 14 AWG" },
         { kind: "step", text: "Cálculo de la corriente de diseño" },
-        { kind: "ask", text: "En canaleta o conducto: Inon-cont + (100/80) Icont ≤ Iz?", no: "Aumentar el calibre", loop: true },
-        { kind: "ask", text: "Al aire libre: Inon-cont + (100/70) Icont ≤ Iz?", no: "Aumentar el calibre", loop: true },
-        DROP_ASK,
+        { kind: "ask", text: "Canaleta: Inon-cont + (100/80) Icont ≤ Iz?", no: "Aumentar el calibre" },
+        { kind: "ask", text: "Aire libre: Inon-cont + (100/70) Icont ≤ Iz?", no: "Aumentar el calibre" },
+        { kind: "ask", text: "ΔU ≤ ΔUmax?", no: "Aumentar el calibre" },
         { kind: "end", text: "Fin" },
       ],
       cards: [
