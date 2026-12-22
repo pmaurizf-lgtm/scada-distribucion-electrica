@@ -96,7 +96,7 @@ describe("UNE-HD 60364", () => {
       device: "mcb",
     })
     const ib = 100 / (230 * 0.9)
-    const gamma = gammaAt("cu", 70) as number
+    const gamma = 1 / 0.0239
     const drop = (2 * 20 * ib * 0.9) / (gamma * 1.5)
     const loss = 2 * ib * ib * (20 / (gamma * 1.5))
     expect(out.status).toBe("ok")
@@ -110,6 +110,36 @@ describe("UNE-HD 60364", () => {
     expect(line(out, "Tensión con carga", "V")).toBeCloseTo(230 - drop, 6)
     expect(line(out, "Pérdida de potencia", "W")).toBeCloseTo(loss, 6)
     expect(line(out, "Pérdida de potencia", "%")).toBeCloseTo((loss / 100) * 100, 6)
+    expect(line(out, "Energía específica tolerable", "A²s")).toBeCloseTo(29756.25, 6)
+  })
+
+  it("iguala la caída y la pérdida de Gallina a 100 W y 10 m", () => {
+    const out = coordinateCable({
+      system: "1",
+      voltage: 230,
+      powerW: 100,
+      cosPhi: 0.9,
+      lengthM: 10,
+      dropLimitV: 230 * 0.04,
+      method: "A1",
+      ambientC: 30,
+      metal: "cu",
+      insulation: "pvc",
+      circuits: 1,
+      maxSection: 1000,
+      parallelSameConduit: true,
+      allowSmall: false,
+      loadIncreasePct: 0,
+      device: "mcb",
+    })
+    expect(out.status).toBe("ok")
+    expect(line(out, "Sección de fase", "mm²")).toBe(1.5)
+    expect(out.lines.find((item) => item.label === "Corriente de empleo")?.text).toBe("483,092 mA")
+    expect(out.lines.find((item) => item.label === "Corriente nominal del dispositivo de protección")?.text).toBe("6 - 10 - 13 A")
+    expect(line(out, "Ampacidad", "A")).toBeCloseTo(14.5, 6)
+    expect(out.lines.find((item) => item.label === "Caída de tensión" && item.unit === "%")?.text).toBe("0,06 %")
+    expect(out.lines.find((item) => item.label === "Tensión con carga")?.text).toBe("229,861 V")
+    expect(out.lines.find((item) => item.label === "Pérdida de potencia" && item.unit === "W")?.text).toBe("0,074 W")
     expect(line(out, "Energía específica tolerable", "A²s")).toBeCloseTo(29756.25, 6)
   })
 

@@ -88,12 +88,33 @@ export function coordResultLines(input: {
     const resistance = input.lengthM / (input.gamma * input.section * input.parallel)
     const lossW = conductors * input.employmentA * input.employmentA * resistance
     const lossPct = input.powerW > 0 ? (lossW / input.powerW) * 100 : 0
+    const loadedV = input.voltage - input.dropV
     lines.push(
       { label: "Caída de tensión", value: input.dropV, unit: "V" },
-      { label: "Caída de tensión", value: input.dropPct, unit: "%" },
-      { label: "Tensión con carga", value: input.voltage - input.dropV, unit: "V" },
-      { label: "Pérdida de potencia", value: lossW, unit: "W" },
-      { label: "Pérdida de potencia", value: lossPct, unit: "%" },
+      {
+        label: "Caída de tensión",
+        value: input.dropPct,
+        unit: "%",
+        text: `${input.dropPct.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`,
+      },
+      {
+        label: "Tensión con carga",
+        value: loadedV,
+        unit: "V",
+        text: `${loadedV.toLocaleString("es-ES", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} V`,
+      },
+      {
+        label: "Pérdida de potencia",
+        value: lossW,
+        unit: "W",
+        text: `${lossW.toLocaleString("es-ES", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} W`,
+      },
+      {
+        label: "Pérdida de potencia",
+        value: lossPct,
+        unit: "%",
+        text: `${lossPct.toLocaleString("es-ES", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} %`,
+      },
     )
     notes.push("La pérdida usa P = n · I² · R, con R = L / (γ · S · nparalelos) y la corriente de empleo.")
   } else {

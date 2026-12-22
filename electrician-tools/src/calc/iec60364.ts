@@ -1,5 +1,5 @@
 import { coordResultLines } from "./coordResults"
-import { gammaAt, MATERIALS, type Metal } from "./materials"
+import { dropGamma, MATERIALS, type Metal } from "./materials"
 import { done, invalid, type Outcome } from "./outcome"
 
 /**
@@ -533,7 +533,7 @@ function search(job: CableJob, ib: number, formula: string): { ok: true; pick: C
     }
   }
   const condTemp = job.insulation === "xlpe" ? 90 : 70
-  const gamma = gammaAt(job.metal, condTemp)
+  const gamma = dropGamma(job.metal, condTemp)
   if (gamma == null) return { ok: false, outcome: invalid("No se puede calcular la conductividad.", formula) }
   const loaded = loadedOf(job.system)
   const sections = sectionsFor({ metal: job.metal, insulation: job.insulation, loaded, method: job.method }).filter(
@@ -595,7 +595,9 @@ function commonNotes(job: CableJob, pick: Candidate): string[] {
       : `${method}. ${MATERIALS[job.metal].label}, ${job.insulation === "xlpe" ? "XLPE" : "PVC"}, ${loadedOf(job.system)} conductores cargados.`,
     job.system === "2" ? `${method}. ${MATERIALS[job.metal].label}, ${job.insulation === "xlpe" ? "XLPE" : "PVC"}, 2 conductores cargados.` : "",
     `Iz de tabla corregida con kt = ${pick.kt.toLocaleString("es-ES", { maximumFractionDigits: 3 })} y kg = ${pick.kg.toLocaleString("es-ES", { maximumFractionDigits: 2 })} (tablas B.52.14 y B.52.17).`,
-    `La caída usa γ = ${pick.gamma.toLocaleString("es-ES", { maximumFractionDigits: 2 })} m/(Ω·mm²) a ${pick.condTemp} °C del conductor, distinta de la temperatura ambiente.`,
+    pick.gamma === 1 / 0.0239
+      ? "La caída y la pérdida usan ρ = 0,0239 Ω·mm²/m del cobre (γ ≈ 41,84)."
+      : `La caída usa γ = ${pick.gamma.toLocaleString("es-ES", { maximumFractionDigits: 2 })} m/(Ω·mm²) a ${pick.condTemp} °C del conductor, distinta de la temperatura ambiente.`,
     "Valores de UNE-HD 60364-5-52 en el extracto usado. No se rellenan celdas que la tabla no publica.",
   ]
   if (pick.interpolated) notes.push("kt está interpolado entre dos escalones de 5 °C de la tabla B.52.14.")
@@ -640,7 +642,7 @@ export function coordinateCable(job: CoordJob): Outcome {
   const kt = temperatureFactor(ktKind, job.ambientC)
   if (!kt) return invalid("La temperatura ambiente queda fuera de la tabla B.52.14 para este aislamiento.", formula)
   const condTemp = job.insulation === "xlpe" ? 90 : 70
-  const gamma = gammaAt(job.metal, condTemp)
+  const gamma = dropGamma(job.metal, condTemp)
   if (gamma == null) return invalid("No se puede calcular la conductividad.", formula)
   const loaded = loadedOf(job.system)
   const sections = sectionsFor({ metal: job.metal, insulation: job.insulation, loaded, method: job.method }).filter(

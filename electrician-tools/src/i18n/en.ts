@@ -686,6 +686,10 @@ const PATTERNS: { re: RegExp; en: (m: RegExpMatchArray) => string }[] = [
     re: /^La caída usa γ = (.+) m\/\(Ω·mm²\) a (.+) °C del conductor, distinta de la temperatura ambiente\.$/,
     en: (m) => `The drop uses γ = ${m[1]} m/(Ω·mm²) at ${m[2]} °C of the conductor, distinct from ambient temperature.`,
   },
+  {
+    re: /^La caída y la pérdida usan ρ = 0,0239 Ω·mm²\/m del cobre \(γ ≈ 41,84\)\.$/,
+    en: () => "The drop and the loss use copper ρ = 0.0239 Ω·mm²/m (γ ≈ 41.84).",
+  },
   { re: /^Ib incluye el aumento de carga del (.+) %\.$/, en: (m) => `Ib includes the ${m[1]}% load increase.` },
   {
     re: /^Cobre, aislamiento mineral, serie (.+) V, tabla (.+)\.$/,

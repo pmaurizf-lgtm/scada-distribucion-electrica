@@ -67,6 +67,7 @@ Esas conversiones están en la web de Gallina: voltage RMS and peak, power, ener
 ## Criterio de las fórmulas
 
 - Caída y sección: `ΔU = k · L · I · cos φ / (γ · S)`, con `k = 2` en monofásico y `k = √3` en trifásico. La reactancia es opcional.
+- Caída y pérdida IEC de cobre: ρ = 0,0239 Ω·mm²/m (γ ≈ 41,84), el valor contrastado con Cálculos eléctricos. El aluminio IEC sigue con γ a la temperatura del conductor. CEI, NEC y CEC no usan esa ρ.
 - Conductividad a 20 °C: cobre 56 y aluminio 35 m/(Ω·mm²), corregida con `α` (0,00393 y 0,00403 /°C).
 - La intensidad admisible de la sección es una tabla reducida de IEC 60364-5-52 (PVC/XLPE, métodos B1 y C, 30 °C, un circuito), reproducida en documentación de fabricante. No lleva factores de corrección.
 - `k` del K²S²: Cu PVC 115, Cu XLPE 143, Al PVC 76, Al XLPE 94 (IEC 60364-4-43).

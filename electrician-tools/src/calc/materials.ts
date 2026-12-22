@@ -18,6 +18,14 @@ export function asMetal(raw: string | undefined): Metal {
   return raw === "al" ? "al" : "cu"
 }
 
+/** Resistividad de cobre usada por Cálculos eléctricos en la caída IEC. γ = 1/ρ ≈ 41,84. */
+export const GALLINA_CU_RHO = 0.0239
+
+export function dropGamma(metal: Metal, tempC: number): number | null {
+  if (metal === "cu") return 1 / GALLINA_CU_RHO
+  return gammaAt(metal, tempC)
+}
+
 /** k de IEC 60364-4-43 para I²t admisible, valores habituales de BT. */
 export function kFactor(metal: Metal, insulation: "pvc" | "xlpe"): number {
   if (metal === "cu") return insulation === "xlpe" ? 143 : 115
