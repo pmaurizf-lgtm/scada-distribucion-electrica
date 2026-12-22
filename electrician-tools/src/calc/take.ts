@@ -56,10 +56,10 @@ export function phiDeg(cos: number): number {
 export const SQRT3 = Math.sqrt(3)
 
 export function systemK(system: string | undefined): number {
-  return system === "1" ? 2 : SQRT3
+  return system === "1" || system === "2" || system === "dc" ? 2 : SQRT3
 }
 
-/** 1 en monofásico y √3 en trifásico (potencia e intensidad de máquinas). */
+/** 1 en continua, monofásica y bifásica; √3 en trifásica. */
 export function powerK(system: string | undefined): number {
-  return system === "1" ? 1 : SQRT3
+  return system === "3" ? SQRT3 : 1
 }

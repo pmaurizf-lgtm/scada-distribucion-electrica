@@ -9,7 +9,7 @@ import { done, invalid, type Outcome } from "./outcome"
  */
 
 export type MethodId = "A1" | "A2" | "B1" | "B2" | "C" | "E" | "F"
-export type SystemId = "1" | "3" | "dc"
+export type SystemId = "1" | "2" | "3" | "dc"
 export type InsulationId = "pvc" | "xlpe"
 
 export const IEC_METHODS: { id: MethodId; label: string }[] = [

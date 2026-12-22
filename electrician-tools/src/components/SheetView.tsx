@@ -76,14 +76,19 @@ const SYS: Spec = {
   id: "sys",
   label: "Tipo de corriente",
   options: [
-    { value: "1", label: "Alterna monofásica" },
-    { value: "3", label: "Alterna trifásica" },
     { value: "dc", label: "Continua" },
+    { value: "1", label: "Alterna monofásica" },
+    { value: "2", label: "Alterna bifásica" },
+    { value: "3", label: "Alterna trifásica" },
   ],
 }
 
 function num(id: string, label: string, unit?: string, hint?: string): Spec {
   return { kind: "num", id, label, unit, hint }
+}
+
+function pf(id: string, label: string): Spec {
+  return { kind: "num", id, label, pf: true }
 }
 
 function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Outcome } | null {
@@ -129,7 +134,7 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
   if (id === "ib" || id === "mi") {
     return {
       initial: { sys: "3", p: "", s: "", u: "", cos: "0,85", eta: "0,9", fc: "1", ku: "1", qty: "1", iload: "" },
-      fields: [SYS, num("p", "P", "W"), num("s", "S", "VA"), num("u", "Tensión", "V"), num("cos", "cos φ"), num("eta", "η"), num("fc", "Fc"), num("ku", "Ku"), num("qty", "n"), num("iload", "I de carga", "A")],
+      fields: [SYS, { ...num("p", "P", "W"), power: "active" }, { ...num("s", "S", "VA"), power: "apparent" }, num("u", "Tensión", "V"), pf("cos", "cos φ"), num("eta", "η"), num("fc", "Fc"), num("ku", "Ku"), num("qty", "n"), num("iload", "I de carga", "A")],
       run: id === "mi" ? motorCurrent : designCurrent,
     }
   }
@@ -138,12 +143,12 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
   if (id === "pfc") {
     return {
       initial: { p: "", u: "400", f: "50", cos1: "0,8", cos2: "0,95", conn: "y" },
-      fields: [num("p", "P", "W"), num("u", "U", "V"), num("f", "f", "Hz"), num("cos1", "cos φ actual"), num("cos2", "cos φ deseado"), { kind: "seg", id: "conn", label: "Conexión", options: [{ value: "y", label: "Mono / Y" }, { value: "d", label: "Triángulo" }] }],
+      fields: [{ ...num("p", "P", "W"), power: "active" }, num("u", "U", "V"), num("f", "f", "Hz"), pf("cos1", "cos φ actual"), pf("cos2", "cos φ deseado"), { kind: "seg", id: "conn", label: "Conexión", options: [{ value: "y", label: "Mono / Y" }, { value: "d", label: "Triángulo" }] }],
       run: powerFactorFix,
     }
   }
-  if (id === "trqc") return { initial: { s: "", i0: "" }, fields: [num("s", "S", "kVA"), num("i0", "I0", "%")], run: transformerQc }
-  if (id === "capu") return { initial: { qc: "", uin: "", uc: "", fin: "50", fc: "50" }, fields: [num("qc", "Qc", "kvar"), num("uin", "Uin", "V"), num("uc", "Uc", "V"), num("fin", "fin", "Hz"), num("fc", "fc", "Hz")], run: capacitorOtherU }
+  if (id === "trqc") return { initial: { s: "", i0: "" }, fields: [{ ...num("s", "S", "kVA"), power: "apparent" }, num("i0", "I0", "%")], run: transformerQc }
+  if (id === "capu") return { initial: { qc: "", uin: "", uc: "", fin: "50", fc: "50" }, fields: [{ ...num("qc", "Qc", "kvar"), power: "reactive" }, num("uin", "Uin", "V"), num("uc", "Uc", "V"), num("fin", "fin", "Hz"), num("fc", "fc", "Hz")], run: capacitorOtherU }
   if (id === "earth") {
     return {
       initial: { kind: "rod", rho: "100", l: "", p: "", d: "", a: "", b: "", ul: "50", idn: "0,03" },
@@ -168,7 +173,7 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
         { kind: "seg", id: "kind", label: "Falta", options: [{ value: "3", label: "L1–L2–L3" }, { value: "2", label: "L–L" }, { value: "n", label: "L–N" }] },
         num("u", "U", "V"),
         num("iscq", "IscQ", "A"),
-        num("cos", "cos φsc"),
+        pf("cos", "cos φsc"),
         num("rl", "RL", "Ω"),
         num("xl", "XL", "Ω"),
         num("rn", "RN", "Ω"),
@@ -200,8 +205,8 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
   }
   if (id === "loss") return { initial: { sys: "3", i: "", r: "" }, fields: [SYS, num("i", "I", "A"), num("r", "R", "Ω")], run: cableLosses }
   if (id === "neut") return { initial: { ia: "", ib: "", ic: "" }, fields: [num("ia", "IA", "A"), num("ib", "IB", "A"), num("ic", "IC", "A")], run: neutralCurrent }
-  if (id === "dist") return { initial: { sys: "3", i: "", r: "", x: "0", cos: "0,9", l: "", qty: "2" }, fields: [SYS, num("i", "I", "A"), num("r", "R", "Ω/km"), num("x", "X", "Ω/km"), num("cos", "cos φ"), num("l", "L", "km"), num("qty", "n")], run: distributedDrop }
-  if (id === "sumr") return { initial: { list: "" }, fields: [{ kind: "num", id: "list", label: "Resistencias", hint: "Separadas por punto y coma. La coma es el decimal." }], run: sumResistors }
+  if (id === "dist") return { initial: { sys: "3", i: "", r: "", x: "0", cos: "0,9", l: "", qty: "2" }, fields: [SYS, num("i", "I", "A"), num("r", "R", "Ω/km"), num("x", "X", "Ω/km"), pf("cos", "cos φ"), num("l", "L", "km"), num("qty", "n")], run: distributedDrop }
+  if (id === "sumr") return { initial: { list: "" }, fields: [{ kind: "num", id: "list", label: "Resistencias", unit: "Ω", hint: "Separadas por punto y coma. La coma es el decimal." }], run: sumResistors }
   if (id === "sumc") return { initial: { list: "" }, fields: [{ kind: "num", id: "list", label: "Condensadores", unit: "µF", hint: "Separadas por punto y coma. La coma es el decimal." }], run: sumCapacitors }
   if (id === "reson") return { initial: { l: "", c: "" }, fields: [num("l", "L", "H"), num("c", "C", "F")], run: resonance }
   if (id === "vdiv") return { initial: { vin: "", r1: "", r2: "" }, fields: [num("vin", "Vin", "V"), num("r1", "R1", "Ω"), num("r2", "R2", "Ω")], run: voltageDivider }
@@ -232,15 +237,15 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
       run: surgeRisk,
     }
   }
-  if (id === "mp") return { initial: { sys: "3", u: "", i: "", cos: "0,85", eta: "0,9" }, fields: [SYS, num("u", "U", "V"), num("i", "I", "A"), num("cos", "cos φ"), num("eta", "η")], run: motorPower }
-  if (id === "mu") return { initial: { sys: "3", p: "", i: "", cos: "0,85", eta: "0,9" }, fields: [SYS, num("p", "P", "W"), num("i", "I", "A"), num("cos", "cos φ"), num("eta", "η")], run: motorVoltage }
-  if (id === "mpf") return { initial: { sys: "3", p: "", u: "", i: "", eta: "0,9" }, fields: [SYS, num("p", "P", "W"), num("u", "U", "V"), num("i", "I", "A"), num("eta", "η")], run: motorPf }
-  if (id === "meta") return { initial: { sys: "3", p: "", u: "", i: "", cos: "0,85" }, fields: [SYS, num("p", "P", "W"), num("u", "U", "V"), num("i", "I", "A"), num("cos", "cos φ")], run: motorEfficiency }
-  if (id === "m31") return { initial: { p: "", f: "50", u: "230" }, fields: [num("p", "P", "W"), num("f", "f", "Hz"), num("u", "U0", "V")], run: motorToSingle }
-  if (id === "mrun") return { initial: { p: "", eta: "80", f: "50", u: "230" }, fields: [num("p", "P", "W"), num("eta", "η", "%"), num("f", "f", "Hz"), num("u", "U0", "V")], run: runCapacitor }
+  if (id === "mp") return { initial: { sys: "3", u: "", i: "", cos: "0,85", eta: "0,9" }, fields: [SYS, num("u", "U", "V"), num("i", "I", "A"), pf("cos", "cos φ"), num("eta", "η")], run: motorPower }
+  if (id === "mu") return { initial: { sys: "3", p: "", i: "", cos: "0,85", eta: "0,9" }, fields: [SYS, { ...num("p", "P", "W"), power: "active" }, num("i", "I", "A"), pf("cos", "cos φ"), num("eta", "η")], run: motorVoltage }
+  if (id === "mpf") return { initial: { sys: "3", p: "", u: "", i: "", eta: "0,9" }, fields: [SYS, { ...num("p", "P", "W"), power: "active" }, num("u", "U", "V"), num("i", "I", "A"), num("eta", "η")], run: motorPf }
+  if (id === "meta") return { initial: { sys: "3", p: "", u: "", i: "", cos: "0,85" }, fields: [SYS, { ...num("p", "P", "W"), power: "active" }, num("u", "U", "V"), num("i", "I", "A"), pf("cos", "cos φ")], run: motorEfficiency }
+  if (id === "m31") return { initial: { p: "", f: "50", u: "230" }, fields: [{ ...num("p", "P", "W"), power: "active" }, num("f", "f", "Hz"), num("u", "U0", "V")], run: motorToSingle }
+  if (id === "mrun") return { initial: { p: "", eta: "80", f: "50", u: "230" }, fields: [{ ...num("p", "P", "W"), power: "active" }, num("eta", "η", "%"), num("f", "f", "Hz"), num("u", "U0", "V")], run: runCapacitor }
   if (id === "mspd") return { initial: { f: "50", p: "2", s: "0,04" }, fields: [num("f", "f", "Hz"), num("p", "Pares de polos"), num("s", "s")], run: motorSpeed }
   if (id === "mslip") return { initial: { ns: "", nr: "" }, fields: [num("ns", "Ns", "rpm"), num("nr", "Nr", "rpm")], run: motorSlip }
-  if (id === "mtq") return { initial: { rpm: "", p: "", nm: "" }, fields: [num("rpm", "RPM"), num("p", "P", "W"), num("nm", "Par", "N·m")], run: motorTorque }
+  if (id === "mtq") return { initial: { rpm: "", p: "", nm: "" }, fields: [num("rpm", "RPM"), { ...num("p", "P", "W"), power: "active" }, num("nm", "Par", "N·m")], run: motorTorque }
   if (id === "yd") {
     return {
       initial: { dir: "dy", rab: "", rbc: "", rac: "", ra: "", rb: "", rc: "" },
@@ -257,8 +262,8 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
     }
   }
   if (id === "csec") return { initial: { n: "", a: "" }, fields: [num("n", "AWG"), num("a", "Sección", "mm²")], run: awgSection }
-  if (id === "cpow") return { initial: { x: "", u: "kW" }, fields: [{ ...num("x", "Valor", "kW"), passUnit: "u" }], run: (v) => linearUnits(v, POWER, "potencia") }
-  if (id === "clen") return { initial: { x: "", u: "m" }, fields: [{ ...num("x", "Valor", "m"), passUnit: "u" }], run: (v) => linearUnits(v, LENGTH, "longitud") }
+  if (id === "cpow") return { initial: { x: "", u: "kW" }, fields: [{ ...num("x", "Valor", "kW"), passUnit: "u", choices: ["W", "kW", "MW", "HP", "CV"] }], run: (v) => linearUnits(v, POWER, "potencia") }
+  if (id === "clen") return { initial: { x: "", u: "m" }, fields: [{ ...num("x", "Valor", "m"), passUnit: "u", choices: ["mm", "cm", "m", "km", "ft", "yd"] }], run: (v) => linearUnits(v, LENGTH, "longitud") }
   if (id === "cene") return { initial: { x: "", u: "kWh" }, fields: [{ ...num("x", "Valor", "kWh"), passUnit: "u" }], run: (v) => linearUnits(v, ENERGY, "energía") }
   if (id === "cpre") return { initial: { p: "", u: "bar" }, fields: [num("p", "Presión"), { kind: "sel", id: "u", label: "Unidad", options: ["Pa", "kPa", "bar", "mbar", "atm", "psi", "mmHg"].map((unit) => ({ value: unit, label: unit })) }], run: pressureConvert }
   if (id === "cgau") return { initial: { b: "", u: "T" }, fields: [num("b", "Campo"), { kind: "seg", id: "u", label: "Unidad", options: [{ value: "T", label: "T" }, { value: "G", label: "G" }] }], run: gaussTesla }
@@ -287,7 +292,7 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
   if (id === "ctemp") {
     return {
       initial: { x: "", u: "°C" },
-      fields: [{ ...num("x", "Temperatura", "°C"), passUnit: "u" }],
+      fields: [{ ...num("x", "Temperatura", "°C"), passUnit: "u", choices: ["°C", "°F", "K"] }],
       run: (v) => {
         const x = parseNum(v.x)
         if (x == null) return missing("Faltan datos.", "C = (F − 32) / 1.8")
@@ -319,7 +324,7 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
   if (id === "cvar") {
     return {
       initial: { q: "", c: "", u: "", f: "50" },
-      fields: [num("q", "Q", "var"), num("c", "C", "µF"), num("u", "U", "V"), num("f", "f", "Hz")],
+      fields: [{ ...num("q", "Q", "var"), power: "reactive" }, num("c", "C", "µF"), num("u", "U", "V"), num("f", "f", "Hz")],
       run: (v) => {
         const u = parseNum(v.u)
         const f = parseNum(v.f)
@@ -380,7 +385,7 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
   if (id === "emerg") {
     return {
       initial: { p: "8", n: "10", u: "230", cos: "0,9" },
-      fields: [num("p", "Potencia del aparato", "W"), num("n", "Cantidad"), num("u", "Tensión monofásica", "V"), num("cos", "Factor de potencia")],
+      fields: [num("p", "Potencia del aparato", "W"), num("n", "Cantidad"), num("u", "Tensión monofásica", "V"), pf("cos", "Factor de potencia")],
       run: emergencyLight,
     }
   }

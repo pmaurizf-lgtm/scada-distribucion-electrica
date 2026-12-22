@@ -83,6 +83,9 @@ export type Spec = {
   label: string
   unit?: string
   passUnit?: string
+  pf?: boolean
+  power?: "any" | "active" | "apparent" | "reactive"
+  choices?: string[]
   placeholder?: string
   hint?: string
   options?: { value: string; label: string }[]
@@ -168,9 +171,11 @@ export function GenericForm({
             id={field.id}
             label={field.label}
             unit={field.unit}
-            unitValue={field.passUnit ? values[field.passUnit] : values[`${field.id}__u`] ?? field.unit}
+            unitValue={field.passUnit ? values[field.passUnit] : values[`${field.id}__u`] ?? field.unit ?? (field.pf ? "Cos φ" : undefined)}
             placeholder={field.placeholder}
             hint={field.hint}
+            choices={field.choices}
+            field={field}
             value={values[field.id] ?? ""}
             onChange={(value) => set(field.id, value)}
             onUnitChange={(unit) => {

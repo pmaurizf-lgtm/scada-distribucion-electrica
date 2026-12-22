@@ -2,7 +2,7 @@ import { gammaAt, type Metal } from "./materials"
 import { done, invalid, missing, type Outcome } from "./outcome"
 import { sinFromCos } from "./take"
 
-export type SystemId = "1" | "3" | "dc"
+export type SystemId = "1" | "2" | "3" | "dc"
 
 function kPower(system: SystemId): number {
   return system === "3" ? Math.sqrt(3) : 1
@@ -95,16 +95,26 @@ export function impedance(input: { system: SystemId; voltage: number; current: n
 
 export function currentFrom(input: {
   system: SystemId
-  pair: "up" | "ur" | "pr"
+  pair: "up" | "ur" | "pr" | "uz" | "pz"
   voltage: number
   powerW: number
   resistance: number
+  impedance?: number
   cosPhi: number
 }): Outcome {
   if (input.pair === "ur") {
-    const formula = "I = U / R"
+    const formula = input.system === "3" ? "I = (U · cos φ) / (√3 · R)" : input.system === "dc" ? "I = U / R" : "I = (U · cos φ) / R"
     if (!(input.voltage > 0) || !(input.resistance > 0)) return invalid("Tensión y resistencia tienen que ser mayores que cero.", formula)
-    return done(formula, [{ label: "Corriente", value: input.voltage / input.resistance, unit: "A", primary: true }])
+    const bad = checkCos(input.system, input.cosPhi, formula)
+    if (bad) return bad
+    const i = (input.voltage * cosOf(input.system, input.cosPhi)) / (kPower(input.system) * input.resistance)
+    return done(formula, [{ label: "Corriente", value: i, unit: "A", primary: true }])
+  }
+  if (input.pair === "uz") {
+    const formula = input.system === "3" ? "I = U / (√3 · Z)" : "I = U / Z"
+    const z = input.impedance ?? 0
+    if (!(input.voltage > 0) || !(z > 0)) return invalid("Tensión e impedancia tienen que ser mayores que cero.", formula)
+    return done(formula, [{ label: "Corriente", value: input.voltage / (kPower(input.system) * z), unit: "A", primary: true }])
   }
   if (input.pair === "pr") {
     const formula = "I = √(P / R)"
@@ -112,6 +122,15 @@ export function currentFrom(input: {
     return done(formula, [{ label: "Corriente", value: Math.sqrt(input.powerW / input.resistance), unit: "A", primary: true }], {
       notes: ["Carga resistiva: P = I² · R."],
     })
+  }
+  if (input.pair === "pz") {
+    const formula = input.system === "3" ? "I = √(P / (√3 · Z · cos φ))" : "I = √(P / (Z · cos φ))"
+    const z = input.impedance ?? 0
+    const bad = checkCos(input.system, input.cosPhi, formula)
+    if (bad) return bad
+    if (!(input.powerW > 0) || !(z > 0)) return invalid("Potencia e impedancia tienen que ser mayores que cero.", formula)
+    const i = Math.sqrt(input.powerW / (kPower(input.system) * z * cosOf(input.system, input.cosPhi)))
+    return done(formula, [{ label: "Corriente", value: i, unit: "A", primary: true }])
   }
   const formula = input.system === "3" ? "I = P / (√3 · U · cos φ)" : "I = P / (U · cos φ)"
   const bad = checkU(input.voltage, formula) ?? checkCos(input.system, input.cosPhi, formula)

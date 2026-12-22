@@ -6,7 +6,7 @@ import { done, invalid, type Outcome } from "./outcome"
  * Una talla que la tabla no publica queda fuera y el cálculo avisa.
  */
 
-export type NaSystem = "1" | "3" | "dc"
+export type NaSystem = "1" | "2" | "3" | "dc"
 export type NaCode = "nec" | "cec"
 
 type SizeRow = { id: string; label: string; kcmil: number; mm2: number; amp60: number }
@@ -90,6 +90,12 @@ const NEC_BARE: Record<string, number> = {
 
 export function sizeRow(id: string): SizeRow | undefined {
   return CU_60.find((row) => row.id === id)
+}
+
+/** Solo una fila citada. Un mm² que no coincide con esa fila no recibe ampacidad. */
+export function sizeIdFromMm2(mm2: number): string | null {
+  const row = CU_60.find((item) => Math.abs(item.mm2 - mm2) <= 0.03)
+  return row ? row.id : null
 }
 
 function loadedOf(system: NaSystem): number {

@@ -211,7 +211,7 @@ button { cursor: pointer; }
 .unit-pick {
   flex: 0 0 auto;
   width: auto;
-  max-width: 42%;
+  max-width: 52%;
   border: 0;
   border-left: 1px solid var(--line);
   border-radius: 0;

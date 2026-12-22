@@ -1,4 +1,7 @@
 import { useState } from "react"
+import { awgToMm2 } from "../calc/fieldUnits"
+import { parseNum } from "../calc/parse"
+import { invalid } from "../calc/outcome"
 import { bladeFuse, diazedFuse, necConduit } from "../calc/seen"
 import { useLang } from "../i18n/Lang"
 import { CodeTabs, GenericForm, SelectField } from "./controls"
@@ -6,13 +9,24 @@ import { NumberField } from "./Fields"
 import { OutcomeBody } from "./ResultPanel"
 import { ReferenceView } from "./ReferenceView"
 
-const AWG = ["14", "12", "10", "8", "6", "4", "3", "2", "1", "1/0", "2/0", "3/0", "4/0", "250", "300", "350", "400", "500", "600", "700", "750", "800", "900", "1000"]
+const CITED = ["14", "12", "10", "8", "6", "4", "3", "2", "1", "1/0", "2/0", "3/0", "4/0"]
+
+function citedFromMm2(raw: string): string | null {
+  const mm2 = parseNum(raw)
+  if (mm2 == null) return null
+  const hit = CITED.find((label) => {
+    const area = awgToMm2(label)
+    return area != null && Math.abs(area - mm2) / area < 0.02
+  })
+  return hit ?? null
+}
 
 export function ConduitSheet() {
   const { t } = useLang()
   const [tab, setTab] = useState<"iec" | "cei" | "nec" | "cec">("nec")
   const [race, setRace] = useState("emt")
   const [awg, setAwg] = useState("14")
+  const [gaugeUnit, setGaugeUnit] = useState("awg")
   const [qty, setQty] = useState("3")
   const [fill, setFill] = useState("40")
   const [outcome, setOutcome] = useState<ReturnType<typeof necConduit> | null>(null)
@@ -44,7 +58,12 @@ export function ConduitSheet() {
         <form
           onSubmit={(event) => {
             event.preventDefault()
-            setOutcome(necConduit({ race, awg, qty, fill }))
+            const size = gaugeUnit === "mm²" ? citedFromMm2(awg) : awg.trim()
+            setOutcome(
+              size
+                ? necConduit({ race, awg: size, qty, fill })
+                : invalid("Ese calibre en mm² no coincide con una fila citada de Table 5. No se inventa el área.", "NEC Chapter 9"),
+            )
           }}
         >
           <SelectField
@@ -58,7 +77,16 @@ export function ConduitSheet() {
             onChange={setRace}
           />
           <NumberField id="fill" label="Llenado máximo" unit="%" value={fill} onChange={setFill} />
-          <SelectField id="awg" label="THHN / THWN / THWN-2" value={awg} options={AWG.map((size) => ({ value: size, label: size.includes("/") || Number(size) >= 250 ? `${size} kcmil` : `${size} AWG` }))} onChange={setAwg} />
+          <NumberField
+            id="awg"
+            label="THHN / THWN / THWN-2"
+            unit="awg"
+            unitValue={gaugeUnit}
+            field={{ kind: "num", id: "awg", unit: "awg" }}
+            value={awg}
+            onChange={setAwg}
+            onUnitChange={setGaugeUnit}
+          />
           <NumberField id="qty" label="Cantidad" value={qty} onChange={setQty} />
           <button className="calc-go" type="submit">
             {t("Calcular")}

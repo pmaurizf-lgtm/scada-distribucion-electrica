@@ -6,7 +6,7 @@ import { done, invalid, type Outcome } from "./outcome"
  * Una sección, temperatura o número de circuitos que la tabla no publica avisa.
  */
 
-type SystemId = "1" | "3" | "dc"
+type SystemId = "1" | "2" | "3" | "dc"
 
 /** CEI-UNEL 35024/1, método 1U, cobre, PVC, 30 °C. Pose CEI 64-8 n.º 1. */
 const PVC_1U: Record<string, { two: number; three: number }> = {

@@ -1,4 +1,4 @@
-import { unitChoices } from "../calc/fieldUnits"
+import { unitChoices, type UnitField } from "../calc/fieldUnits"
 import { useLang } from "../i18n/Lang"
 import type { Field, Values } from "../tools/types"
 
@@ -10,6 +10,8 @@ export function NumberField({
   value,
   placeholder,
   hint,
+  choices: choiceOverride,
+  field,
   onChange,
   onUnitChange,
 }: {
@@ -20,21 +22,24 @@ export function NumberField({
   value: string
   placeholder?: string
   hint?: string
+  choices?: string[]
+  field?: UnitField
   onChange: (value: string) => void
   onUnitChange?: (unit: string) => void
 }) {
   const { t } = useLang()
   const inputId = `f-${id}`
-  const found = onUnitChange ? unitChoices(unit) : null
+  const found = onUnitChange ? choiceOverride ?? unitChoices(unit, field) : null
   const choices = found && found.length > 1 ? found : null
-  const selected = unitValue ?? unit
+  const selected = unitValue ?? unit ?? (field?.pf ? "Cos φ" : undefined)
+  const gauge = selected === "awg" || selected === "AWG"
   return (
     <div className="field">
       <label htmlFor={inputId}>{t(label)}</label>
       <div className="control">
         <input
           id={inputId}
-          inputMode={selected === "AWG" ? "text" : "decimal"}
+          inputMode={gauge ? "text" : "decimal"}
           autoComplete="off"
           enterKeyHint="done"
           placeholder={placeholder}
@@ -44,18 +49,20 @@ export function NumberField({
         {choices && selected ? (
           <select
             className="unit-pick"
-            aria-label={t("Unidad")}
+            aria-label={t(field?.pf ? "Forma del factor de potencia" : "Unidad")}
             value={selected}
             onChange={(event) => onUnitChange?.(event.target.value)}
           >
             {choices.map((choice) => (
               <option key={choice} value={choice}>
-                {choice}
+                {t(choice)}
               </option>
             ))}
           </select>
         ) : unit ? (
           <span className="unit">{unit}</span>
+        ) : field?.pf ? (
+          <span className="unit">Cos φ</span>
         ) : null}
       </div>
       {hint ? <p className="hint">{t(hint)}</p> : null}

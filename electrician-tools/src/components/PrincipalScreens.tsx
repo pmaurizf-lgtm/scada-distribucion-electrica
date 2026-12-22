@@ -28,6 +28,7 @@ import {
   bareNec,
   coordinateRaceway,
   insulatedNa,
+  sizeIdFromMm2,
   sizeRaceway,
   type NaCode,
   type NaSystem,
@@ -47,23 +48,17 @@ const SYSTEM: Spec = {
   id: "system",
   label: "Tipo de corriente",
   options: [
-    { value: "1", label: "Alterna monofásica" },
-    { value: "3", label: "Alterna trifásica" },
     { value: "dc", label: "Continua" },
+    { value: "1", label: "Alterna monofásica" },
+    { value: "2", label: "Alterna bifásica" },
+    { value: "3", label: "Alterna trifásica" },
   ],
 }
 
-const MM2 = [0.5, 0.75, 1, 1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240, 300, 400, 500, 630]
-const mm2Options = MM2.map((size) => ({ value: String(size), label: `${size.toLocaleString("es-ES")} mm²` }))
-
-const AWG = ["14", "12", "10", "8", "6", "4", "3", "2", "1", "1/0", "2/0", "3/0", "4/0", "250", "300", "350", "400", "500", "600", "750", "1000"]
-const awgOptions = AWG.map((size) => ({
-  value: size,
-  label: size.includes("/") || Number(size) >= 250 ? (Number(size) >= 250 ? `${size} kcmil` : `${size} AWG`) : `${size} AWG`,
-}))
+const COS: Spec = { kind: "num", id: "cos", label: "Factor de potencia", pf: true, placeholder: "0,9", when: (v) => v.system !== "dc" }
 
 function systemOf(value: string): SystemId {
-  return value === "3" || value === "dc" ? value : "1"
+  return value === "3" || value === "2" || value === "dc" ? value : "1"
 }
 
 function cosOf(v: Bag): number | null {
@@ -90,7 +85,7 @@ function runSize(v: Bag): Outcome {
   return sizeCable({
     system: systemOf(v.system),
     voltage,
-    powerW: v.punit === "kW" ? power * 1000 : power,
+    powerW: power,
     cosPhi: cos,
     lengthM: length,
     dropLimitV: v.dunit === "V" ? drop : (voltage * drop) / 100,
@@ -106,7 +101,15 @@ function runSize(v: Bag): Outcome {
 }
 
 function naSystem(value: string): NaSystem {
-  return value === "3" || value === "dc" ? value : "1"
+  return value === "3" || value === "2" || value === "dc" ? value : "1"
+}
+
+function naSizeId(v: Bag): string | null {
+  const unit = v.section__u ?? "awg"
+  if (unit === "awg" || unit === "AWG") return (v.section ?? "").trim()
+  const mm2 = parseNum(v.section)
+  if (mm2 == null) return null
+  return sizeIdFromMm2(mm2)
 }
 
 function wattsOrZero(raw: string | undefined): number | null {
@@ -170,9 +173,11 @@ function runNaCoord(code: NaCode, v: Bag): Outcome {
 function runNaInsulated(code: NaCode, v: Bag): Outcome {
   const parallel = parseNum(v.parallel)
   if (parallel == null) return miss("Iz")
+  const sizeId = naSizeId(v)
+  if (!sizeId) return invalid("Ese calibre no coincide con una fila citada de la tabla. No se inventa la ampacidad.", "Iz")
   return insulatedNa({
     code,
-    sizeId: v.section,
+    sizeId,
     ambient: v.ambient,
     count: v.count,
     parallel,
@@ -233,7 +238,7 @@ function runCeiCoord(v: Bag): Outcome {
   return coordinateCei({
     system: systemOf(v.system),
     voltage,
-    powerW: v.punit === "kW" ? power * 1000 : power,
+    powerW: power,
     cosPhi: cos,
     lengthM: length,
     dropPct: drop,
@@ -268,7 +273,7 @@ function runCoord(v: Bag): Outcome {
   return coordinateCable({
     system: systemOf(v.system),
     voltage,
-    powerW: v.punit === "kW" ? power * 1000 : power,
+    powerW: power,
     cosPhi: cos,
     lengthM: length,
     dropLimitV: v.dunit === "V" ? drop : (voltage * drop) / 100,
@@ -288,17 +293,8 @@ function runCoord(v: Bag): Outcome {
 const sizeFields = (methodLabel: string, methods: { value: string; label: string }[]): Spec[] => [
   SYSTEM,
   { kind: "num", id: "u", label: "Tensión", unit: "V", placeholder: "230" },
-  { kind: "num", id: "p", label: "Carga", placeholder: "3000" },
-  {
-    kind: "seg",
-    id: "punit",
-    label: "Unidad de la carga",
-    options: [
-      { value: "W", label: "W" },
-      { value: "kW", label: "kW" },
-    ],
-  },
-  { kind: "num", id: "cos", label: "Factor de potencia", placeholder: "0,9", when: (v) => v.system !== "dc" },
+  { kind: "num", id: "p", label: "Carga", unit: "W", power: "any", placeholder: "3000" },
+  COS,
   { kind: "num", id: "l", label: "Longitud de la línea", unit: "m", placeholder: "20" },
   { kind: "num", id: "drop", label: "Máxima caída de tensión", placeholder: "4" },
   {
@@ -380,7 +376,7 @@ export function SizingScreen() {
             { kind: "num", id: "u", label: "Tensión", unit: "V", placeholder: "230" },
             { kind: "num", id: "cont", label: "Carga continua", unit: "W", placeholder: "0" },
             { kind: "num", id: "non", label: "Carga no continua", unit: "W", placeholder: "0" },
-            { kind: "num", id: "cos", label: "Factor de potencia", placeholder: "0,9", when: (v) => v.system !== "dc" },
+            COS,
             { kind: "num", id: "l", label: "Longitud", unit: "m", placeholder: "20" },
             { kind: "num", id: "drop", label: "Máxima caída de tensión", unit: "%", placeholder: "4" },
             { kind: "sel", id: "install", label: "Tipo de instalación", options: [{ value: "race", label: "En canaleta, en conducto o enterrado" }] },
@@ -403,7 +399,7 @@ export function SizingScreen() {
             { kind: "num", id: "u", label: "Tensión", unit: "V", placeholder: "230" },
             { kind: "num", id: "cont", label: "Carga continua", unit: "W", placeholder: "0" },
             { kind: "num", id: "non", label: "Carga no continua", unit: "W", placeholder: "0" },
-            { kind: "num", id: "cos", label: "Factor de potencia", placeholder: "0,9", when: (v) => v.system !== "dc" },
+            COS,
             { kind: "num", id: "l", label: "Longitud", unit: "m", placeholder: "20" },
             { kind: "num", id: "drop", label: "Máxima caída de tensión", unit: "%", placeholder: "4" },
             { kind: "sel", id: "install", label: "Tipo de instalación", options: [{ value: "race", label: "En canaleta o en conducto" }] },
@@ -425,7 +421,7 @@ const coordBase: Spec[] = [
   SYSTEM,
   { kind: "num", id: "u", label: "Tensión", unit: "V", placeholder: "230" },
   { kind: "num", id: "p", label: "Carga", unit: "W", placeholder: "3000" },
-  { kind: "num", id: "cos", label: "Factor de potencia", placeholder: "0,9", when: (v) => v.system !== "dc" },
+  COS,
   { kind: "num", id: "l", label: "Longitud", unit: "m", placeholder: "20" },
   { kind: "sel", id: "method", label: "Tipo de instalación", options: IEC_METHODS.map((item) => ({ value: item.id, label: item.label })) },
   { kind: "num", id: "ambient", label: "Temperatura ambiente", unit: "°C", placeholder: "30" },
@@ -496,7 +492,7 @@ export function CoordScreen() {
             { kind: "num", id: "u", label: "Tensión", unit: "V", placeholder: "230" },
             { kind: "num", id: "cont", label: "Carga continua", unit: "W", placeholder: "0" },
             { kind: "num", id: "non", label: "Carga no continua", unit: "W", placeholder: "0" },
-            { kind: "num", id: "cos", label: "Factor de potencia", placeholder: "0,9", when: (v) => v.system !== "dc" },
+            COS,
             { kind: "sel", id: "install", label: "Tipo de instalación", options: [{ value: "race", label: "En canaleta, en conducto o enterrado" }] },
             { kind: "sel", id: "ambient", label: "Temperatura ambiente", options: [{ value: "26-30", label: "26–30 °C | 78–86 °F" }] },
             { kind: "sel", id: "metal", label: "Conductor", options: [{ value: "cu", label: "Cobre" }] },
@@ -520,7 +516,7 @@ export function CoordScreen() {
             { kind: "num", id: "u", label: "Tensión", unit: "V", placeholder: "230" },
             { kind: "num", id: "cont", label: "Carga continua", unit: "W", placeholder: "0" },
             { kind: "num", id: "non", label: "Carga no continua", unit: "W", placeholder: "0" },
-            { kind: "num", id: "cos", label: "Factor de potencia", placeholder: "0,9", when: (v) => v.system !== "dc" },
+            COS,
             { kind: "sel", id: "install", label: "Tipo de instalación", options: [{ value: "race", label: "En canaleta o en conducto" }] },
             { kind: "sel", id: "ambient", label: "Temperatura ambiente", options: [{ value: "26-30", label: "26–30 °C | 78–86 °F" }] },
             { kind: "sel", id: "metal", label: "Conductor", options: [{ value: "cu", label: "Cobre" }] },
@@ -571,7 +567,7 @@ export function InsulatedScreen() {
             { kind: "sel", id: "method", label: "Tipo de instalación", options: IEC_METHODS.map((item) => ({ value: item.id, label: item.label })) },
             { kind: "seg", id: "metal", label: "Conductor", options: [{ value: "cu", label: "Cobre" }, { value: "al", label: "Aluminio" }] },
             { kind: "seg", id: "insul", label: "Aislamiento", options: [{ value: "pvc", label: "PVC" }, { value: "xlpe", label: "XLPE" }] },
-            { kind: "sel", id: "section", label: "Calibre", options: mm2Options },
+            { kind: "num", id: "section", label: "Calibre", unit: "mm²", placeholder: "1,5" },
             { kind: "num", id: "ambient", label: "Temperatura ambiente", unit: "°C", placeholder: "30" },
             { kind: "seg", id: "loaded", label: "Conductores cargados", options: [{ value: "2", label: "2" }, { value: "3", label: "3" }] },
             { kind: "num", id: "parallel", label: "Fase en paralelo", placeholder: "1" },
@@ -588,7 +584,7 @@ export function InsulatedScreen() {
             { kind: "sel", id: "method", label: "Tipo de instalación", options: [{ value: "1", label: "1 Unipolar" }] },
             { kind: "sel", id: "metal", label: "Conductor", options: [{ value: "cu", label: "Cobre" }] },
             { kind: "sel", id: "insul", label: "Aislamiento", options: [{ value: "pvc", label: "PVC" }] },
-            { kind: "sel", id: "section", label: "Calibre", options: mm2Options },
+            { kind: "num", id: "section", label: "Calibre", unit: "mm²", placeholder: "1,5" },
             { kind: "num", id: "ambient", label: "Temperatura ambiente", unit: "°C", placeholder: "30" },
             { kind: "sel", id: "loaded", label: "Conductores cargados", options: [{ value: "2", label: "2" }, { value: "3", label: "3" }] },
             { kind: "num", id: "parallel", label: "Fase en paralelo", placeholder: "1" },
@@ -603,7 +599,7 @@ export function InsulatedScreen() {
           initial={{ install: "race", section: "14", temp: "60", metal: "cu", ambient: "26-30", count: "lt4", parallel: "1", reduce: "1" }}
           fields={[
             { kind: "sel", id: "install", label: "Tipo de instalación", options: [{ value: "race", label: "En canaleta, en conducto o enterrado" }] },
-            { kind: "sel", id: "section", label: "Calibre", options: awgOptions },
+            { kind: "num", id: "section", label: "Calibre", unit: "awg", placeholder: "14" },
             { kind: "sel", id: "temp", label: "Temperatura nominal", options: [{ value: "60", label: "60 °C | 140 °F" }] },
             { kind: "sel", id: "metal", label: "Conductor", options: [{ value: "cu", label: "Cobre" }] },
             { kind: "sel", id: "ambient", label: "Temperatura ambiente", options: [{ value: "26-30", label: "26–30 °C | 78–86 °F" }] },
@@ -620,7 +616,7 @@ export function InsulatedScreen() {
           initial={{ install: "race", section: "14", temp: "60", metal: "cu", ambient: "26-30", count: "1-3", parallel: "1", reduce: "1" }}
           fields={[
             { kind: "sel", id: "install", label: "Tipo de instalación", options: [{ value: "race", label: "En canaleta o en conducto" }] },
-            { kind: "sel", id: "section", label: "Calibre", options: awgOptions },
+            { kind: "num", id: "section", label: "Calibre", unit: "awg", placeholder: "14" },
             { kind: "sel", id: "temp", label: "Temperatura nominal", options: [{ value: "60", label: "60 °C | 140 °F" }] },
             { kind: "sel", id: "metal", label: "Conductor", options: [{ value: "cu", label: "Cobre" }] },
             { kind: "sel", id: "ambient", label: "Temperatura ambiente", options: [{ value: "26-30", label: "26–30 °C | 78–86 °F" }] },
@@ -634,8 +630,6 @@ export function InsulatedScreen() {
     </>
   )
 }
-
-const MINERAL_MM2 = [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240]
 
 function runMineral(v: Bag): Outcome {
   const section = parseNum(v.section)
@@ -671,7 +665,7 @@ export function MineralScreen() {
             { kind: "sel", id: "metal", label: "Conductor", options: [{ value: "cu", label: "Cobre" }] },
             { kind: "sel", id: "kind", label: "Tipo", options: [{ value: "pvc", label: "Revestido de PVC" }, { value: "bare-touch", label: "Desnudo expuesto al tacto" }, { value: "bare-free", label: "Desnudo no expuesto al tacto" }] },
             { kind: "sel", id: "series", label: "Serie", options: [{ value: "750", label: "Trabajo pesado (hasta 750 V)" }, { value: "500", label: "500 V" }] },
-            { kind: "sel", id: "section", label: "Calibre", options: MINERAL_MM2.map((size) => ({ value: String(size), label: `${size.toLocaleString("es-ES")} mm²` })) },
+            { kind: "num", id: "section", label: "Calibre", unit: "mm²", placeholder: "1,5" },
             { kind: "sel", id: "formation", label: "Conductores cargados", options: [{ value: "2", label: "2" }, { value: "trefoil", label: "3 en trébol" }, { value: "flat", label: "3 en plano" }] },
             { kind: "num", id: "parallel", label: "Paralelos", placeholder: "1" },
             { kind: "num", id: "ambient", label: "Temperatura ambiente", unit: "°C", placeholder: "30" },
@@ -687,7 +681,7 @@ export function MineralScreen() {
             { kind: "sel", id: "method", label: "Tipo de instalación", options: [{ value: "11", label: "11 Unipolar" }] },
             { kind: "sel", id: "kind", label: "Tipo", options: [{ value: "pvc", label: "Revestido de PVC" }] },
             { kind: "sel", id: "series", label: "Serie", options: [{ value: "750", label: "Trabajo pesado (hasta 750 V)" }] },
-            { kind: "sel", id: "section", label: "Calibre", options: MINERAL_MM2.map((size) => ({ value: String(size), label: `${size.toLocaleString("es-ES")} mm²` })) },
+            { kind: "num", id: "section", label: "Calibre", unit: "mm²", placeholder: "1,5" },
             { kind: "sel", id: "loaded", label: "Conductores cargados", options: [{ value: "2", label: "2" }] },
             { kind: "num", id: "parallel", label: "Paralelos", placeholder: "1" },
             { kind: "num", id: "ambient", label: "Temperatura ambiente", unit: "°C", placeholder: "30" },
@@ -700,14 +694,16 @@ export function MineralScreen() {
           run={(v) => {
             const parallel = parseNum(v.parallel)
             if (parallel == null) return miss("Iz")
-            return bareNec({ sizeId: v.section, ambient: v.ambient, parallel })
+            const sizeId = naSizeId(v)
+            if (!sizeId) return invalid("Ese calibre no coincide con una fila citada de la tabla. No se inventa la ampacidad.", "Iz")
+            return bareNec({ sizeId, ambient: v.ambient, parallel })
           }}
           initial={{ install: "air", metal: "cu", kind: "bare", section: "8", parallel: "1", ambient: "36-40", count: "lt4" }}
           fields={[
             { kind: "sel", id: "install", label: "Tipo de instalación", options: [{ value: "air", label: "Al aire libre" }] },
             { kind: "sel", id: "metal", label: "Conductor", options: [{ value: "cu", label: "Cobre" }] },
             { kind: "sel", id: "kind", label: "Tipo", options: [{ value: "bare", label: "Desnudo" }] },
-            { kind: "sel", id: "section", label: "Calibre", options: awgOptions },
+            { kind: "num", id: "section", label: "Calibre", unit: "awg", placeholder: "14" },
             { kind: "num", id: "parallel", label: "Paralelos", placeholder: "1" },
             { kind: "sel", id: "ambient", label: "Temperatura ambiente", options: [{ value: "36-40", label: "36–40 °C" }, { value: "26-30", label: "26–30 °C" }] },
             { kind: "sel", id: "count", label: "Conductores totales", options: [{ value: "lt4", label: "< 4" }] },
@@ -722,7 +718,7 @@ export function MineralScreen() {
             { kind: "sel", id: "install", label: "Tipo de instalación", options: [{ value: "air", label: "Al aire libre" }] },
             { kind: "sel", id: "kind", label: "Tipo", options: [{ value: "bare", label: "Desnudo" }] },
             { kind: "sel", id: "metal", label: "Conductor", options: [{ value: "cu", label: "Cobre" }] },
-            { kind: "sel", id: "section", label: "Calibre", options: awgOptions },
+            { kind: "num", id: "section", label: "Calibre", unit: "awg", placeholder: "14" },
             { kind: "num", id: "parallel", label: "Paralelos", placeholder: "1" },
             { kind: "num", id: "ambient", label: "Temperatura ambiente", unit: "°C", placeholder: "40" },
           ]}
@@ -763,8 +759,8 @@ export function DropScreen() {
         SYSTEM,
         { kind: "num", id: "u", label: "Tensión", unit: "V", placeholder: "230" },
         { kind: "num", id: "p", label: "Carga", unit: "W", placeholder: "3000" },
-        { kind: "num", id: "cos", label: "Factor de potencia", placeholder: "0,9", when: (v) => v.system !== "dc" },
-        { kind: "sel", id: "section", label: "Calibre", options: mm2Options },
+        COS,
+        { kind: "num", id: "section", label: "Calibre", unit: "mm²", placeholder: "1,5" },
         { kind: "num", id: "parallel", label: "Conductores de fase en paralelo", placeholder: "1" },
         { kind: "num", id: "l", label: "Longitud", unit: "m", placeholder: "30" },
         { kind: "seg", id: "metal", label: "Conductor", options: [{ value: "cu", label: "Cobre" }, { value: "al", label: "Aluminio" }] },
@@ -776,21 +772,24 @@ export function DropScreen() {
 }
 
 function runCurrent(v: Bag): Outcome {
-  const pair = v.pair === "ur" || v.pair === "pr" ? v.pair : "up"
+  const pair = v.pair === "ur" || v.pair === "pr" || v.pair === "uz" || v.pair === "pz" ? v.pair : "up"
   const voltage = parseNum(v.u) ?? 0
   const power = parseNum(v.p) ?? 0
   const res = parseNum(v.r) ?? 0
+  const z = parseNum(v.z) ?? 0
   const cos = cosOf(v)
   if (pair === "up" && (parseNum(v.u) == null || parseNum(v.p) == null || cos == null)) return miss("I")
-  if (pair === "ur" && (parseNum(v.u) == null || parseNum(v.r) == null)) return miss("I")
+  if (pair === "ur" && (parseNum(v.u) == null || parseNum(v.r) == null || cos == null)) return miss("I")
+  if (pair === "uz" && (parseNum(v.u) == null || parseNum(v.z) == null)) return miss("I")
   if (pair === "pr" && (parseNum(v.p) == null || parseNum(v.r) == null)) return miss("I")
-  return currentFrom({ system: systemOf(v.system), pair, voltage, powerW: power, resistance: res, cosPhi: cos ?? 1 })
+  if (pair === "pz" && (parseNum(v.p) == null || parseNum(v.z) == null || cos == null)) return miss("I")
+  return currentFrom({ system: systemOf(v.system), pair, voltage, powerW: power, resistance: res, impedance: z, cosPhi: cos ?? 1 })
 }
 
 export function CurrentScreen() {
   return (
     <GenericForm
-      initial={{ system: "1", pair: "up", u: "", p: "", r: "", cos: "0,9", mode: "lag" }}
+      initial={{ system: "1", pair: "up", u: "", p: "", r: "", z: "", cos: "0,9", mode: "lag" }}
       run={runCurrent}
       fields={[
         SYSTEM,
@@ -800,25 +799,28 @@ export function CurrentScreen() {
           label: "Entradas",
           options: [
             { value: "up", label: "Tensión / Potencia" },
+            { value: "uz", label: "Tensión / Impedancia" },
             { value: "ur", label: "Tensión / Resistencia" },
+            { value: "pz", label: "Potencia / Impedancia" },
             { value: "pr", label: "Potencia / Resistencia" },
           ],
         },
-        { kind: "num", id: "u", label: "Tensión", unit: "V", placeholder: "230", when: (v) => v.pair !== "pr" },
-        { kind: "num", id: "p", label: "Potencia", unit: "W", placeholder: "2000", when: (v) => v.pair !== "ur" },
-        { kind: "num", id: "r", label: "Resistencia", unit: "Ω", placeholder: "10", when: (v) => v.pair !== "up" },
+        { kind: "num", id: "u", label: "Tensión", unit: "V", placeholder: "230", when: (v) => v.pair === "up" || v.pair === "ur" || v.pair === "uz" },
+        { kind: "num", id: "p", label: "Potencia", unit: "W", placeholder: "2000", when: (v) => v.pair === "up" || v.pair === "pr" || v.pair === "pz" },
+        { kind: "num", id: "r", label: "Resistencia", unit: "Ω", placeholder: "10", when: (v) => v.pair === "ur" || v.pair === "pr" },
+        { kind: "num", id: "z", label: "Impedancia", unit: "Ω", placeholder: "10", when: (v) => v.pair === "uz" || v.pair === "pz" },
         {
           kind: "seg",
           id: "mode",
           label: "Cos φ",
-          when: (v) => v.pair === "up" && v.system !== "dc",
+          when: (v) => (v.pair === "up" || v.pair === "pz" || v.pair === "ur") && v.system !== "dc",
           options: [
             { value: "lag", label: "Atraso" },
             { value: "lead", label: "Adelanto" },
             { value: "fixed", label: "Valor fijo" },
           ],
         },
-        { kind: "num", id: "cos", label: "Valor de cos φ", placeholder: "0,9", when: (v) => v.pair === "up" && v.system !== "dc" },
+        { ...COS, label: "Valor de cos φ", when: (v) => (v.pair === "up" || v.pair === "pz" || v.pair === "ur") && v.system !== "dc" },
       ]}
     />
   )
@@ -847,7 +849,7 @@ export function VoltageScreen() {
         { kind: "num", id: "i", label: "Corriente", unit: "A", placeholder: "10" },
         { kind: "num", id: "p", label: "Potencia", unit: "W", placeholder: "2000", when: (v) => v.pair !== "ir" },
         { kind: "num", id: "r", label: "Resistencia", unit: "Ω", placeholder: "23", when: (v) => v.pair === "ir" },
-        { kind: "num", id: "cos", label: "Cos φ", placeholder: "0,9", when: (v) => v.pair !== "ir" && v.system !== "dc" },
+        { ...COS, label: "Cos φ", when: (v) => v.pair !== "ir" && v.system !== "dc" },
       ]}
     />
   )
@@ -871,7 +873,7 @@ export function ActiveScreen() {
         { kind: "sel", id: "pair", label: "Entradas", options: [{ value: "ui", label: "Tensión / Corriente" }] },
         { kind: "num", id: "u", label: "Tensión", unit: "V", placeholder: "230" },
         { kind: "num", id: "i", label: "Corriente", unit: "A", placeholder: "10" },
-        { kind: "num", id: "cos", label: "Cos φ", placeholder: "0,9", when: (v) => v.system !== "dc" },
+        { ...COS, label: "Cos φ" },
       ]}
     />
   )
@@ -914,7 +916,7 @@ export function ReactiveScreen() {
         { kind: "sel", id: "pair", label: "Entradas", options: [{ value: "ui", label: "Tensión / Corriente" }] },
         { kind: "num", id: "u", label: "Tensión", unit: "V", placeholder: "230", when: (v) => v.system !== "dc" },
         { kind: "num", id: "i", label: "Corriente", unit: "A", placeholder: "10", when: (v) => v.system !== "dc" },
-        { kind: "num", id: "cos", label: "Cos φ", placeholder: "0,9", when: (v) => v.system !== "dc" },
+        { ...COS, label: "Cos φ" },
       ]}
     />
   )
@@ -936,7 +938,7 @@ export function PfScreen() {
         { kind: "sel", id: "pair", label: "Entradas", options: [{ value: "uip", label: "Tensión / Corriente / Potencia activa" }] },
         { kind: "num", id: "u", label: "Tensión", unit: "V", placeholder: "230" },
         { kind: "num", id: "i", label: "Corriente", unit: "A", placeholder: "10" },
-        { kind: "num", id: "p", label: "Potencia activa", unit: "W", placeholder: "2000" },
+        { kind: "num", id: "p", label: "Potencia activa", unit: "W", power: "active", placeholder: "2000" },
       ]}
     />
   )
@@ -958,7 +960,7 @@ export function ResistanceScreen() {
         { kind: "sel", id: "pair", label: "Entradas", options: [{ value: "ui", label: "Tensión / Corriente" }] },
         { kind: "num", id: "u", label: "Tensión", unit: "V", placeholder: "230" },
         { kind: "num", id: "i", label: "Corriente", unit: "A", placeholder: "10" },
-        { kind: "num", id: "cos", label: "Cos φ", placeholder: "0,9", when: (v) => v.system !== "dc" },
+        { ...COS, label: "Cos φ" },
       ]}
     />
   )
@@ -1013,8 +1015,8 @@ export function MaxDropScreen() {
         SYSTEM,
         { kind: "num", id: "u", label: "Tensión", unit: "V", placeholder: "230" },
         { kind: "num", id: "p", label: "Carga", unit: "W", placeholder: "2000" },
-        { kind: "num", id: "cos", label: "Factor de potencia", placeholder: "0,9", when: (v) => v.system !== "dc" },
-        { kind: "sel", id: "section", label: "Calibre", options: mm2Options },
+        COS,
+        { kind: "num", id: "section", label: "Calibre", unit: "mm²", placeholder: "1,5" },
         { kind: "num", id: "parallel", label: "Conductores de fase en paralelo", placeholder: "1" },
         { kind: "num", id: "drop", label: "Máxima caída de tensión", unit: "%", placeholder: "4" },
         { kind: "seg", id: "metal", label: "Conductor", options: [{ value: "cu", label: "Cobre" }, { value: "al", label: "Aluminio" }] },
