@@ -3,10 +3,11 @@ import type { FlowNode, FormulaBook, FormulaPage } from "../data/screenFormulas"
 import { useLang } from "../i18n/Lang"
 
 const FLOW_W = 340
-const MAIN_X = 222
-const BOX_W = 176
-const DIA_W = 100
-const SIDE_X = 62
+const MAIN_X = 214
+const BOX_W = 148
+const DIA_W = 78
+const SIDE_W = 96
+const SIDE_X = 54
 
 function wrap(text: string, max: number): string[] {
   const words = text.split(" ")
@@ -23,12 +24,13 @@ function wrap(text: string, max: number): string[] {
   return lines
 }
 
-function Lines({ x, y, lines, fill }: { x: number; y: number; lines: string[]; fill: string }) {
-  const start = y - ((lines.length - 1) * 13) / 2
+function Lines({ x, y, lines, fill, size = 10 }: { x: number; y: number; lines: string[]; fill: string; size?: number }) {
+  const step = size + 1
+  const start = y - ((lines.length - 1) * step) / 2
   return (
-    <text x={x} y={start} textAnchor="middle" fill={fill} fontSize="12" fontWeight="700">
+    <text x={x} y={start} textAnchor="middle" fill={fill} fontSize={size} fontWeight="700">
       {lines.map((line, index) => (
-        <tspan key={line + index} x={x} dy={index === 0 ? 0 : 13}>
+        <tspan key={line + index} x={x} dy={index === 0 ? 0 : step}>
           {line}
         </tspan>
       ))}
@@ -45,12 +47,12 @@ function Flow({ nodes }: { nodes: FlowNode[] }) {
   let y = 8
   const parts: { node: FlowNode; top: number; h: number; mid: number }[] = []
   for (const node of nodes) {
-    const lines = wrap(t(node.text), node.kind === "ask" ? 18 : 22)
-    const h = node.kind === "ask" ? Math.max(96, 40 + lines.length * 14) : node.kind === "start" || node.kind === "end" ? 40 : Math.max(44, 18 + lines.length * 14)
+    const lines = wrap(t(node.text), node.kind === "ask" ? 16 : 20)
+    const h = node.kind === "ask" ? Math.max(64, 28 + lines.length * 11) : node.kind === "start" || node.kind === "end" ? 28 : Math.max(30, 12 + lines.length * 11)
     parts.push({ node, top: y, h, mid: y + h / 2 })
-    y += h + (node.kind === "ask" ? 118 : 28)
+    y += h + (node.kind === "ask" ? 40 : 26)
   }
-  const height = y + 36
+  const height = y + 20
 
   return (
     <svg className="fx-flow" viewBox={`0 0 ${FLOW_W} ${height}`} role="img" aria-label={t("Diagrama de flujo")}>
@@ -65,18 +67,18 @@ function Flow({ nodes }: { nodes: FlowNode[] }) {
       {parts.map((part, index) => {
         const next = parts[index + 1]
         const node = part.node
-        const lines = wrap(t(node.text), node.kind === "ask" ? 18 : 22)
+        const lines = wrap(t(node.text), node.kind === "ask" ? 16 : 20)
         return (
           <g key={`${node.kind}-${index}`}>
             {node.kind === "start" || node.kind === "end" ? (
               <>
-                <ellipse cx={MAIN_X} cy={part.mid} rx="62" ry="18" fill={node.kind === "end" ? "#163528" : "#1b2531"} stroke={node.kind === "end" ? "#2fbf71" : "#9aabbc"} strokeWidth="2" />
+                <ellipse cx={MAIN_X} cy={part.mid} rx="46" ry="13" fill={node.kind === "end" ? "#163528" : "#1b2531"} stroke={node.kind === "end" ? "#2fbf71" : "#9aabbc"} strokeWidth="1.6" />
                 <Lines x={MAIN_X} y={part.mid + 4} lines={lines} fill="#e8eef4" />
               </>
             ) : null}
             {node.kind === "step" ? (
               <>
-                <rect x={MAIN_X - BOX_W / 2} y={part.top} width={BOX_W} height={part.h} rx="4" fill="#141b24" stroke="#9aabbc" strokeWidth="2" />
+                <rect x={MAIN_X - BOX_W / 2} y={part.top} width={BOX_W} height={part.h} rx="3" fill="#141b24" stroke="#9aabbc" strokeWidth="1.6" />
                 <Lines x={MAIN_X} y={part.mid + 4} lines={lines} fill="#e8eef4" />
               </>
             ) : null}
@@ -86,29 +88,29 @@ function Flow({ nodes }: { nodes: FlowNode[] }) {
                   points={`${MAIN_X},${part.top} ${MAIN_X + DIA_W},${part.mid} ${MAIN_X},${part.top + part.h} ${MAIN_X - DIA_W},${part.mid}`}
                   fill="#102033"
                   stroke="#4ea3ff"
-                  strokeWidth="2"
+                  strokeWidth="1.6"
                 />
-                <Lines x={MAIN_X} y={part.mid + 4} lines={lines} fill="#e8eef4" />
+                <Lines x={MAIN_X} y={part.mid + 3} lines={lines} fill="#e8eef4" />
                 <path
-                  d={`M ${MAIN_X - DIA_W} ${part.mid} L ${SIDE_X} ${part.mid} L ${SIDE_X} ${part.top + part.h + 10}`}
+                  d={`M ${MAIN_X - DIA_W} ${part.mid} L ${SIDE_X + SIDE_W / 2} ${part.mid}`}
                   fill="none"
                   stroke="#f0b429"
-                  strokeWidth="2"
+                  strokeWidth="1.6"
                   markerEnd="url(#fx-arrow)"
                 />
-                <text x={(MAIN_X - DIA_W + SIDE_X) / 2} y={part.mid - 6} textAnchor="middle" fill="#f0b429" fontSize="12" fontWeight="800">
+                <text x={(MAIN_X - DIA_W + SIDE_X + SIDE_W / 2) / 2} y={part.mid - 5} textAnchor="middle" fill="#f0b429" fontSize="10" fontWeight="800">
                   NO
                 </text>
-                <rect x="14" y={part.top + part.h + 10} width="108" height="44" rx="4" fill="#141b24" stroke="#f0b429" strokeWidth="2" />
-                <Lines x={SIDE_X + 6} y={part.top + part.h + 36} lines={wrap(t(node.no), 13)} fill="#e8eef4" />
+                <rect x={SIDE_X - SIDE_W / 2} y={part.mid - 18} width={SIDE_W} height="36" rx="3" fill="#141b24" stroke="#f0b429" strokeWidth="1.6" />
+                <Lines x={SIDE_X} y={part.mid + 3} lines={wrap(t(node.no), 12)} fill="#e8eef4" size={9} />
                 <path
-                  d={`M ${SIDE_X} ${part.top + part.h + 54} L ${SIDE_X} ${part.top + part.h + 72} L 148 ${part.top + part.h + 72} L 148 ${part.mid + 28} L ${MAIN_X - DIA_W + (28 / (part.h / 2)) * DIA_W} ${part.mid + 28}`}
+                  d={`M ${SIDE_X} ${part.mid - 18} L ${SIDE_X} ${part.top - 12} L ${MAIN_X - 16} ${part.top - 12} L ${MAIN_X - 16} ${part.top}`}
                   fill="none"
                   stroke="#f0b429"
-                  strokeWidth="2"
+                  strokeWidth="1.6"
                   markerEnd="url(#fx-arrow-back)"
                 />
-                <text x="154" y={part.top + part.h + 68} fill="#f0b429" fontSize="10" fontWeight="700">
+                <text x={SIDE_X + 8} y={part.top - 15} fill="#f0b429" fontSize="9" fontWeight="700">
                   vuelve
                 </text>
               </>
@@ -117,7 +119,7 @@ function Flow({ nodes }: { nodes: FlowNode[] }) {
               <>
                 <Arrow x1={MAIN_X} y1={part.top + part.h} x2={MAIN_X} y2={next.top - 1} />
                 {node.kind === "ask" ? (
-                  <text x={MAIN_X + 10} y={part.top + part.h + 16} fill="#2fbf71" fontSize="12" fontWeight="800">
+                  <text x={MAIN_X + 8} y={part.top + part.h + 13} fill="#2fbf71" fontSize="10" fontWeight="800">
                     SÍ
                   </text>
                 ) : null}
