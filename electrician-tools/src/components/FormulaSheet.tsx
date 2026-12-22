@@ -57,8 +57,11 @@ function Flow({ nodes }: { nodes: FlowNode[] }) {
   return (
     <svg className="fx-flow" viewBox={`0 0 ${FLOW_W} ${height}`} role="img" aria-label={t("Diagrama de flujo")}>
       <defs>
-        <marker id="fx-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <marker id="fx-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
           <path d="M 0 0 L 10 5 L 0 10 z" fill="#9aabbc" />
+        </marker>
+        <marker id="fx-arrow-back" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#f0b429" />
         </marker>
       </defs>
       {parts.map((part, index) => {
@@ -101,12 +104,13 @@ function Flow({ nodes }: { nodes: FlowNode[] }) {
                 <rect x={SIDE_X - SIDE_W / 2} y={part.mid - 18} width={SIDE_W} height="36" rx="3" fill="#141b24" stroke="#f0b429" strokeWidth="1.6" />
                 <Lines x={SIDE_X} y={part.mid + 3} lines={wrap(t(node.no), 12)} fill="#e8eef4" size={9} />
                 <path
-                  d={`M ${SIDE_X} ${part.mid - 18} L ${SIDE_X} ${part.top - 14} L ${MAIN_X} ${part.top - 14}`}
+                  d={`M ${SIDE_X} ${part.mid - 18} L ${SIDE_X} ${part.top - 16} L ${MAIN_X} ${part.top - 16}`}
                   fill="none"
                   stroke="#f0b429"
                   strokeWidth="1.6"
+                  markerEnd="url(#fx-arrow-back)"
                 />
-                <text x={SIDE_X + 8} y={part.top - 18} fill="#f0b429" fontSize="9" fontWeight="700">
+                <text x={SIDE_X + 8} y={part.top - 20} fill="#f0b429" fontSize="9" fontWeight="700">
                   vuelve
                 </text>
               </>
