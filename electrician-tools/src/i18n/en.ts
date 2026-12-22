@@ -557,8 +557,8 @@ export const EN: Record<string, string> = {
   "Corriente de cálculo": "Design current",
   "Ampacidad corregida": "Corrected ampacity",
   "Ampacidad de tabla": "Table ampacity",
-  "Carga continua al 125 % (protección al 80 %). El formulario de dimensionado no trae el selector de 100 %.":
-    "Continuous load at 125% (protection at 80%). The sizing form has no 100% selector.",
+  "Carga continua al 125 % (protección al 80 %).":
+    "Continuous load at 125% (protection at 80%).",
   "Equipo marcado al 100 %: la continua cuenta al 100 %.": "Equipment marked 100%: the continuous load counts at 100%.",
   "La caída usa la sección geométrica del calibre y γ del cobre a 60 °C, el mismo modelo de conductividad del resto de la app.":
     "The drop uses the geometric cross-section of the size and copper γ at 60 °C, the same conductivity model as the rest of the app.",
@@ -576,8 +576,9 @@ export const EN: Record<string, string> = {
   "In sale de la serie de CEC Table 13 citada hasta 400 A. No se usa el salto de Rule 14-104 1) a).":
     "In comes from the cited CEC Table 13 series up to 400 A. The Rule 14-104 1) a) step-up is not used.",
   "Sin tope de conductor pequeño para este calibre.": "No small-conductor cap for this size.",
-  "El formulario de coordinación no pide longitud: no se comprueba la caída.":
-    "The coordination form does not ask for length: voltage drop is not checked.",
+  "La caída se comprueba con la longitud y el límite del formulario.":
+    "Voltage drop is checked with the length and the limit on the form.",
+  "Sin longitud no se comprueba la caída.": "Without a length, voltage drop is not checked.",
   "Selector al 100 % de la corriente nominal.": "Selector at 100% of rated current.",
   "Selector al 80 % de la corriente nominal.": "Selector at 80% of rated current.",
   "Ese calibre no está en la tabla de 60 °C cargada. No se inventa la celda.":

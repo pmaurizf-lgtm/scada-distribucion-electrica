@@ -152,7 +152,11 @@ function runNaCoord(code: NaCode, v: Bag): Outcome {
   const noncontinuousW = wattsOrZero(v.non)
   const cos = v.system === "dc" ? 1 : parseFactor(v.cos)
   const max = parseNum(v.max)
-  if (voltage == null || continuousW == null || noncontinuousW == null || cos == null || max == null) return miss("coordinación")
+  const length = parseNum(v.l)
+  const drop = parseNum(v.drop)
+  if (voltage == null || continuousW == null || noncontinuousW == null || cos == null || max == null || length == null || drop == null) {
+    return miss("coordinación")
+  }
   return coordinateRaceway({
     code,
     system: naSystem(v.system),
@@ -160,8 +164,8 @@ function runNaCoord(code: NaCode, v: Bag): Outcome {
     continuousW,
     noncontinuousW,
     cosPhi: cos,
-    lengthM: null,
-    dropPct: null,
+    lengthM: length,
+    dropPct: drop,
     ambient: v.ambient,
     count: v.count,
     maxKcmil: max,
@@ -489,18 +493,19 @@ export function CoordScreen() {
       {code === "nec" ? (
         <GenericForm
           run={(v) => runNaCoord("nec", v)}
-          initial={{ system: "1", u: "", cont: "", non: "", cos: "0,9", install: "race", ambient: "26-30", metal: "cu", temp: "60", count: "lt4", drop: "4", device: "mcb", rating: "80", max: "2000", same: "1" }}
+          initial={{ system: "1", u: "", cont: "", non: "", cos: "0,9", l: "", install: "race", ambient: "26-30", metal: "cu", temp: "60", count: "lt4", drop: "4", device: "mcb", rating: "80", max: "2000", same: "1" }}
           fields={[
             SYSTEM,
             { kind: "num", id: "u", label: "Tensión", unit: "V", placeholder: "230" },
             { kind: "num", id: "cont", label: "Carga continua", unit: "W", placeholder: "0" },
             { kind: "num", id: "non", label: "Carga no continua", unit: "W", placeholder: "0" },
             COS,
+            { kind: "num", id: "l", label: "Longitud", unit: "m", placeholder: "20" },
             { kind: "sel", id: "install", label: "Tipo de instalación", options: [{ value: "race", label: "En canaleta, en conducto o enterrado" }] },
-            { kind: "sel", id: "ambient", label: "Temperatura ambiente", options: [{ value: "26-30", label: "26–30 °C | 78–86 °F" }] },
+            { kind: "sel", id: "ambient", label: "Temperatura ambiente", options: [{ value: "26-30", label: "26–30 °C | 78–86 °F" }, { value: "36-40", label: "36–40 °C | 96–104 °F" }] },
             { kind: "sel", id: "metal", label: "Conductor", options: [{ value: "cu", label: "Cobre" }] },
             { kind: "sel", id: "temp", label: "Temperatura nominal del conductor", options: [{ value: "60", label: "60 °C | 140 °F" }] },
-            { kind: "sel", id: "count", label: "Número total de conductores", options: [{ value: "lt4", label: "< 4" }] },
+            { kind: "sel", id: "count", label: "Número total de conductores", options: [{ value: "lt4", label: "< 4" }, { value: "4-6", label: "4–6" }] },
             { kind: "num", id: "drop", label: "Máxima caída de tensión", unit: "%", placeholder: "4" },
             { kind: "sel", id: "device", label: "Dispositivo de protección", options: [{ value: "mcb", label: "Interruptor termomagnético" }] },
             { kind: "seg", id: "rating", label: "Corriente nominal", options: [{ value: "80", label: "Al 80% de la corriente nominal" }, { value: "100", label: "Al 100% de la corriente nominal" }] },
@@ -513,18 +518,19 @@ export function CoordScreen() {
       {code === "cec" ? (
         <GenericForm
           run={(v) => runNaCoord("cec", v)}
-          initial={{ system: "1", u: "", cont: "", non: "", cos: "0,9", install: "race", ambient: "26-30", metal: "cu", temp: "60", count: "1-3", drop: "4", device: "mcb", rating: "80", max: "2000", same: "1" }}
+          initial={{ system: "1", u: "", cont: "", non: "", cos: "0,9", l: "", install: "race", ambient: "26-30", metal: "cu", temp: "60", count: "1-3", drop: "4", device: "mcb", rating: "80", max: "2000", same: "1" }}
           fields={[
             SYSTEM,
             { kind: "num", id: "u", label: "Tensión", unit: "V", placeholder: "230" },
             { kind: "num", id: "cont", label: "Carga continua", unit: "W", placeholder: "0" },
             { kind: "num", id: "non", label: "Carga no continua", unit: "W", placeholder: "0" },
             COS,
+            { kind: "num", id: "l", label: "Longitud", unit: "m", placeholder: "20" },
             { kind: "sel", id: "install", label: "Tipo de instalación", options: [{ value: "race", label: "En canaleta o en conducto" }] },
             { kind: "sel", id: "ambient", label: "Temperatura ambiente", options: [{ value: "26-30", label: "26–30 °C | 78–86 °F" }] },
             { kind: "sel", id: "metal", label: "Conductor", options: [{ value: "cu", label: "Cobre" }] },
             { kind: "sel", id: "temp", label: "Temperatura nominal del conductor", options: [{ value: "60", label: "60 °C | 140 °F" }] },
-            { kind: "sel", id: "count", label: "Número de conductores", options: [{ value: "1-3", label: "1–3" }] },
+            { kind: "sel", id: "count", label: "Número de conductores", options: [{ value: "1-3", label: "1–3" }, { value: "4-6", label: "4–6" }] },
             { kind: "num", id: "drop", label: "Máxima caída de tensión", unit: "%", placeholder: "4" },
             { kind: "sel", id: "device", label: "Dispositivo de protección", options: [{ value: "mcb", label: "Interruptor termomagnético" }] },
             { kind: "seg", id: "rating", label: "Corriente nominal", options: [{ value: "80", label: "Al 80% de la corriente nominal" }, { value: "100", label: "Al 100% de la corriente nominal" }] },

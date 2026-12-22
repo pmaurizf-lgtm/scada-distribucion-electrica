@@ -4,7 +4,7 @@ import { currentFrom } from "../src/calc/linecalcs"
 import { sizeCable } from "../src/calc/iec60364"
 import { emergencyLight } from "../src/calc/seen"
 import { solvePower3 } from "../src/calc/power"
-import { SIZING_BOOK } from "../src/data/screenFormulas"
+import { COORD_BOOK, SIZING_BOOK } from "../src/data/screenFormulas"
 
 describe("unidades de los campos", () => {
   it("ofrece las listas vistas y convierte a la unidad del cálculo", () => {
@@ -131,5 +131,10 @@ describe("unidades de los campos", () => {
     expect(SIZING_BOOK.pages.iec.flow?.[1]).toEqual({ kind: "step", text: "Sección = 1,5 mm²" })
     expect(SIZING_BOOK.pages.nec.flow?.[1]).toEqual({ kind: "step", text: "Calibre = 14 AWG" })
     expect(SIZING_BOOK.pages.iec.flow?.some((node) => node.kind === "ask")).toBe(true)
+    expect(COORD_BOOK.tabs?.map((tab) => tab.id)).toEqual(["iec", "cei", "nec", "cec"])
+    expect(COORD_BOOK.pages.iec.flow?.some((node) => node.kind === "ask" && node.text === "Ib ≤ In ≤ Iz?")).toBe(true)
+    expect(COORD_BOOK.pages.nec.flow?.some((node) => node.kind === "ask")).toBe(true)
+    expect(COORD_BOOK.pages.iec.cards.join(" ")).not.toContain("If")
+    expect(COORD_BOOK.pages.cec.note).toContain("aire libre")
   })
 })

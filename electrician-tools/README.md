@@ -120,7 +120,7 @@ Solo se usan celdas leídas en estas reproducciones. No se copian amperios de un
 
 ### Caída
 
-La caída de NEC, CEC y CEI usa `ΔU = k · L · I · cos φ / (γ · n · S)` y la conductividad de esta app (cobre 56 a 20 °C). NEC y CEC toman γ a 60 °C; CEI, a 70 °C. La sección AWG es la geométrica, mm² = kcmil × 0,5067. No es una tabla de resistencia del Chapter 9 ni de UNEL 35023. La coordinación NEC y CEC no pide longitud: no comprueba la caída.
+La caída de NEC, CEC y CEI usa `ΔU = k · L · I · cos φ / (γ · n · S)` y la conductividad de esta app (cobre 56 a 20 °C). NEC y CEC toman γ a 60 °C; CEI, a 70 °C. La sección AWG es la geométrica, mm² = kcmil × 0,5067. No es una tabla de resistencia del Chapter 9 ni de UNEL 35023. La coordinación NEC y CEC pide longitud y comprueba la caída con el mismo modelo.
 
 ## Fuentes de las fichas que antes avisaban
 

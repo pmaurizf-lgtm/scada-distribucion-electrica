@@ -95,6 +95,26 @@ function cardsOf(lines: string[], legend: LegendItem[] = []): FormulaPage {
   return { cards: lines, legend }
 }
 
+const COORD_IEC_LEGEND: LegendItem[] = [
+  { symbol: "Ib", text: "corriente de empleo (A)" },
+  { symbol: "In", text: "corriente nominal del dispositivo (A)" },
+  { symbol: "Iz", text: "ampacidad (A)" },
+  { symbol: "ΔU", text: "caída de tensión (V)" },
+  { symbol: "ΔUmax", text: "máxima caída de tensión (V)" },
+]
+
+const COORD_NA_LEGEND: LegendItem[] = [
+  { symbol: "Inon-cont", text: "carga no continua (A)" },
+  { symbol: "Icont", text: "carga continua (A)" },
+  { symbol: "In", text: "corriente nominal del dispositivo (A)" },
+  { symbol: "Iz", text: "ampacidad (A)" },
+  { symbol: "ΔU", text: "caída de tensión (V)" },
+  { symbol: "ΔUmax", text: "máxima caída de tensión (V)" },
+]
+
+const COORD_DROP: FlowNode = { kind: "ask", text: "ΔU ≤ ΔUmax?", no: "Aumentar la sección" }
+const COORD_DROP_NA: FlowNode = { kind: "ask", text: "ΔU ≤ ΔUmax?", no: "Aumentar el calibre" }
+
 export const COORD_BOOK: FormulaBook = {
   tabs: [
     { id: "iec", label: "IEC" },
@@ -103,20 +123,31 @@ export const COORD_BOOK: FormulaBook = {
     { id: "cec", label: "CEC" },
   ],
   pages: {
-    iec: cardsOf(
-      ["Interruptor: Ib ≤ In ≤ Iz", "Fusible: Ib ≤ In ≤ Iz, con If = 1,6 In y If ≤ 1,45 Iz", "ΔU ≤ ΔUmax"],
-      [
-        { symbol: "Ib", text: "corriente de empleo (A)" },
-        { symbol: "In", text: "corriente nominal del dispositivo (A)" },
-        { symbol: "Iz", text: "ampacidad (A)" },
-        { symbol: "If", text: "corriente convencional de fusión (A)" },
-        { symbol: "ΔU", text: "caída de tensión (V)" },
-        { symbol: "ΔUmax", text: "máxima caída de tensión (V)" },
+    iec: {
+      flow: [
+        { kind: "start", text: "Inicio" },
+        { kind: "step", text: "Sección = 1,5 mm²" },
+        { kind: "step", text: "Cálculo de Ib, con el aumento de carga" },
+        { kind: "ask", text: "Ib ≤ Iz?", no: "Aumentar la sección" },
+        { kind: "ask", text: "Ib ≤ In ≤ Iz?", no: "Aumentar la sección" },
+        COORD_DROP,
+        { kind: "end", text: "Fin" },
       ],
-    ),
-    cei: cardsOf(
-      ["Ib ≤ In ≤ Iz", "Iz = I0 × k1 × k2 × n", "ΔU ≤ ΔUmax"],
-      [
+      cards: ["Interruptor: Ib ≤ In ≤ Iz", "Fusible: Ib ≤ In ≤ Iz", "ΔU ≤ ΔUmax"],
+      legend: COORD_IEC_LEGEND,
+      note: "Bifásica: Ib = P / (U × cos φ), sin √3. El fusible usa la misma desigualdad. No se comprueba I2 ni If: el formulario no pide la curva.",
+    },
+    cei: {
+      flow: [
+        { kind: "start", text: "Inicio" },
+        { kind: "step", text: "Sección = 1,5 mm²" },
+        { kind: "step", text: "Cálculo de Ib e Iz = I0 × k1 × k2 × n" },
+        { kind: "ask", text: "Ib ≤ In ≤ Iz?", no: "Aumentar la sección" },
+        COORD_DROP,
+        { kind: "end", text: "Fin" },
+      ],
+      cards: ["Ib ≤ In ≤ Iz", "Iz = I0 × k1 × k2 × n", "ΔU ≤ ΔUmax"],
+      legend: [
         { symbol: "Ib", text: "corriente de empleo (A)" },
         { symbol: "In", text: "corriente nominal del dispositivo (A)" },
         { symbol: "Iz", text: "ampacidad corregida (A)" },
@@ -124,29 +155,38 @@ export const COORD_BOOK: FormulaBook = {
         { symbol: "ΔU", text: "caída de tensión (V)" },
         { symbol: "ΔUmax", text: "máxima caída de tensión (V)" },
       ],
-    ),
-    nec: cardsOf(
-      ["Al 80 %: Inon-cont + 1,25 Icont ≤ In ≤ Iz", "Al 100 %: Inon-cont + Icont ≤ In ≤ Iz", "ΔU ≤ ΔUmax"],
-      [
-        { symbol: "Inon-cont", text: "carga no continua (A)" },
-        { symbol: "Icont", text: "carga continua (A)" },
-        { symbol: "In", text: "corriente nominal del dispositivo (A)" },
-        { symbol: "Iz", text: "ampacidad (A)" },
-        { symbol: "ΔU", text: "caída de tensión (V)" },
-        { symbol: "ΔUmax", text: "máxima caída de tensión (V)" },
+      note: "Solo pose 1, cobre y PVC. Aluminio, XLPE y temperaturas fuera de la tabla citada avisan. No se comprueba I2 ni If: el formulario no pide la curva.",
+    },
+    nec: {
+      flow: [
+        { kind: "start", text: "Inicio" },
+        { kind: "step", text: "Calibre = 14 AWG" },
+        { kind: "step", text: "Corriente de cálculo, al 80 % o al 100 %" },
+        { kind: "ask", text: "Icalc ≤ In ≤ Iz?", no: "Aumentar el calibre" },
+        COORD_DROP_NA,
+        { kind: "end", text: "Fin" },
       ],
-    ),
-    cec: cardsOf(
-      ["Al 80 %, en canaleta o conducto: Inon-cont + (100/80) Icont ≤ In ≤ Iz", "Al 100 %, en canaleta o conducto: Inon-cont + Icont ≤ In ≤ Iz", "ΔU ≤ ΔUmax"],
-      [
-        { symbol: "Inon-cont", text: "carga no continua (A)" },
-        { symbol: "Icont", text: "carga continua (A)" },
-        { symbol: "In", text: "corriente nominal del dispositivo (A)" },
-        { symbol: "Iz", text: "ampacidad (A)" },
-        { symbol: "ΔU", text: "caída de tensión (V)" },
-        { symbol: "ΔUmax", text: "máxima caída de tensión (V)" },
+      cards: ["Al 80 %: Inon-cont + 1,25 Icont ≤ In ≤ Iz", "Al 100 %: Inon-cont + Icont ≤ In ≤ Iz", "ΔU ≤ ΔUmax"],
+      legend: [{ symbol: "Icalc", text: "corriente de cálculo (A)" }, ...COORD_NA_LEGEND],
+      note: "Bifásica: I = P / (U × cos φ), sin √3. In sale de la serie citada. No se sube al calibre siguiente.",
+    },
+    cec: {
+      flow: [
+        { kind: "start", text: "Inicio" },
+        { kind: "step", text: "Calibre = 14 AWG" },
+        { kind: "step", text: "Corriente de cálculo, al 80 % o al 100 %" },
+        { kind: "ask", text: "Icalc ≤ In ≤ Iz?", no: "Aumentar el calibre" },
+        COORD_DROP_NA,
+        { kind: "end", text: "Fin" },
       ],
-    ),
+      cards: [
+        "Al 80 %, en canaleta o conducto: Inon-cont + (100/80) Icont ≤ In ≤ Iz",
+        "Al 100 %, en canaleta o conducto: Inon-cont + Icont ≤ In ≤ Iz",
+        "ΔU ≤ ΔUmax",
+      ],
+      legend: [{ symbol: "Icalc", text: "corriente de cálculo (A)" }, ...COORD_NA_LEGEND],
+      note: "Esta pestaña calcula en canaleta o conducto. Las desigualdades de conductor único al aire libre no se aplican: no hay tabla citada. In llega hasta 400 A.",
+    },
   },
 }
 

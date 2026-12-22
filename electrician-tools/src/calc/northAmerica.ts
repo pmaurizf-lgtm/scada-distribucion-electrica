@@ -249,7 +249,7 @@ export function sizeRaceway(job: RacewayJob): Outcome {
         `${row.label}. Cobre, 60 °C, TW/UF. ${job.code === "nec" ? "NEC Table 310.16" : "CEC Table 2"}.`,
         `kt = ${kt.toLocaleString("es-ES")} (${job.code === "nec" ? "NEC Table 310.15(B)(1)(1)" : "CEC: Table 5A no corrige a 30 °C o menos"}). kg = ${kg.toLocaleString("es-ES")}.`,
         job.rating === "80"
-          ? "Carga continua al 125 % (protección al 80 %). El formulario de dimensionado no trae el selector de 100 %."
+          ? "Carga continua al 125 % (protección al 80 %)."
           : "Equipo marcado al 100 %: la continua cuenta al 100 %.",
         "La caída usa la sección geométrica del calibre y γ del cobre a 60 °C, el mismo modelo de conductividad del resto de la app.",
       ]
@@ -266,7 +266,7 @@ export function sizeRaceway(job: RacewayJob): Outcome {
 }
 
 export function coordinateRaceway(job: RacewayJob): Outcome {
-  const sized = sizeRaceway({ ...job, lengthM: null, dropPct: null, pickDevice: true })
+  const sized = sizeRaceway({ ...job, pickDevice: true })
   if (sized.status !== "ok") return sized
   const label = sized.badges[0]
   const row = CU_60.find((item) => item.label === label)
@@ -286,19 +286,28 @@ export function coordinateRaceway(job: RacewayJob): Outcome {
       sized.formula,
     )
   }
-  return done(sized.formula + "; In entre la corriente de cálculo y la ampacidad", [
+  const dropV = sized.lines.find((item) => item.label === "Caída real" && item.unit === "V")?.value
+  const dropPct = sized.lines.find((item) => item.label === "Caída real" && item.unit === "%")?.value
+  const lines = [
     { label: "Calibre", value: row.mm2, unit: "mm²", primary: true },
     { label: "Corriente de cálculo", value: need, unit: "A" },
     { label: "Ampacidad corregida", value: iz, unit: "A" },
     { label: "In", value: device, unit: "A", primary: true },
-  ], {
+  ]
+  if (dropV != null && dropPct != null) {
+    lines.push({ label: "Caída real", value: dropV, unit: "V" })
+    lines.push({ label: "Caída real", value: dropPct, unit: "%" })
+  }
+  return done(sized.formula + "; In entre la corriente de cálculo y la ampacidad", lines, {
     notes: [
       ...sized.notes,
       job.code === "nec"
         ? "In sale de NEC 240.6(A). No se usa el permiso de 240.4(B) de subir al calibre siguiente."
         : "In sale de la serie de CEC Table 13 citada hasta 400 A. No se usa el salto de Rule 14-104 1) a).",
       cap != null ? `Tope de conductor pequeño: ${cap} A.` : "Sin tope de conductor pequeño para este calibre.",
-      "El formulario de coordinación no pide longitud: no se comprueba la caída.",
+      job.lengthM != null && job.dropPct != null
+        ? "La caída se comprueba con la longitud y el límite del formulario."
+        : "Sin longitud no se comprueba la caída.",
       job.rating === "100" ? "Selector al 100 % de la corriente nominal." : "Selector al 80 % de la corriente nominal.",
     ],
     badges: [row.label],

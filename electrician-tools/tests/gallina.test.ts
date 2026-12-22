@@ -189,6 +189,25 @@ describe("NEC, CEC y CEI con celdas citadas", () => {
     expect(coord.status).toBe("ok")
     expect(line(coord, "Corriente de cálculo", "A")).toBeCloseTo(12.5, 5)
     expect(line(coord, "In", "A")).toBe(15)
+    const withDrop = coordinateRaceway({
+      code: "cec",
+      system: "2",
+      voltage: 120,
+      continuousW: 1200,
+      noncontinuousW: 0,
+      cosPhi: 1,
+      lengthM: 20,
+      dropPct: 4,
+      ambient: "26-30",
+      count: "1-3",
+      maxKcmil: 2000,
+      sameConduit: true,
+      rating: "80",
+      pickDevice: true,
+    })
+    expect(withDrop.status).toBe("ok")
+    expect(line(withDrop, "Corriente de cálculo", "A")).toBeCloseTo(12.5, 5)
+    expect(withDrop.lines.some((item) => item.label === "Caída real")).toBe(true)
     expect(bareCec().status).toBe("invalid")
     expect(bareCec().lines).toHaveLength(0)
   })
