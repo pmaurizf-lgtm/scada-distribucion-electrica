@@ -1,0 +1,102 @@
+import { kFactor, type Metal } from "./materials"
+import type { Line } from "./outcome"
+
+const PE_TEXT = "No se calcula: no hay una regla citada de esa sección."
+const ENERGY_CEI = "No se calcula: la tabla de K de CEI no está cargada y el formulario no pide K."
+const ENERGY_NA = "No se calcula: no hay un k citado de esta norma. El k de IEC no se aplica aquí."
+const DROP_MISSING = "No se calcula: falta la longitud."
+
+export function employmentLine(amps: number): Line {
+  if (amps > 0 && amps < 1) {
+    const milli = amps * 1000
+    const text = `${milli.toLocaleString("es-ES", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} mA`
+    return { label: "Corriente de empleo", value: milli, unit: "mA", text, primary: true }
+  }
+  return { label: "Corriente de empleo", value: amps, unit: "A", primary: true }
+}
+
+export function ratingRange(ratings: number[], current: number, ceiling: number): string {
+  return ratings
+    .filter((rating) => rating + 1e-9 >= current && rating <= ceiling + 1e-6)
+    .map((rating) => rating.toLocaleString("es-ES"))
+    .join(" - ")
+}
+
+export function coordResultLines(input: {
+  section: number
+  parallel: number
+  employmentA: number
+  ratings: number[]
+  designA: number
+  ampacityA: number
+  rangeCeilingA?: number
+  dropV: number | null
+  dropPct: number | null
+  voltage: number
+  lengthM: number | null
+  gamma: number | null
+  system: "1" | "2" | "3" | "dc"
+  powerW: number
+  metal: Metal
+  insulation: "pvc" | "xlpe"
+  energy: "iec" | "cei" | "na"
+}): { lines: Line[]; notes: string[] } {
+  const ceiling = input.rangeCeilingA ?? input.ampacityA
+  const range = ratingRange(input.ratings, input.designA, ceiling)
+  const first = input.ratings.find((rating) => rating + 1e-9 >= input.designA && rating <= ceiling + 1e-6) ?? 0
+  const lines: Line[] = [
+    { label: "Sección de fase", value: input.section, unit: "mm²", primary: true },
+    { label: "Sección de neutro", value: input.section, unit: "mm²" },
+    { label: "Sección del conductor de protección", value: 0, unit: "", text: PE_TEXT },
+    employmentLine(input.employmentA),
+    {
+      label: "Corriente nominal del dispositivo de protección",
+      value: first,
+      unit: "A",
+      text: range ? `${range} A` : "Sin calibre en el rango.",
+      primary: true,
+    },
+    { label: "Ampacidad", value: input.ampacityA, unit: "A" },
+  ]
+  const notes = [
+    input.system === "3"
+      ? "El neutro queda igual que la fase: no hay una regla citada de neutro reducido."
+      : "El neutro o el retorno tiene la misma sección que la fase.",
+    "No se comprueba I2 ni la energía que deja pasar el dispositivo: el formulario no pide la curva.",
+  ]
+  const canLoss = input.dropV != null && input.dropPct != null && input.lengthM != null && input.lengthM > 0 && input.gamma != null
+  if (canLoss && input.dropV != null && input.dropPct != null && input.lengthM != null && input.gamma != null) {
+    const conductors = input.system === "3" ? 3 : 2
+    const resistance = input.lengthM / (input.gamma * input.section * input.parallel)
+    const lossW = conductors * input.employmentA * input.employmentA * resistance
+    const lossPct = input.powerW > 0 ? (lossW / input.powerW) * 100 : 0
+    lines.push(
+      { label: "Caída de tensión", value: input.dropV, unit: "V" },
+      { label: "Caída de tensión", value: input.dropPct, unit: "%" },
+      { label: "Tensión con carga", value: input.voltage - input.dropV, unit: "V" },
+      { label: "Pérdida de potencia", value: lossW, unit: "W" },
+      { label: "Pérdida de potencia", value: lossPct, unit: "%" },
+    )
+    notes.push("La pérdida usa P = n · I² · R, con R = L / (γ · S · nparalelos) y la corriente de empleo.")
+  } else {
+    lines.push(
+      { label: "Caída de tensión", value: 0, unit: "", text: DROP_MISSING },
+      { label: "Tensión con carga", value: 0, unit: "", text: DROP_MISSING },
+      { label: "Pérdida de potencia", value: 0, unit: "", text: DROP_MISSING },
+    )
+  }
+  if (input.energy === "iec") {
+    const k = kFactor(input.metal, input.insulation)
+    lines.push({ label: "Energía específica tolerable", value: k * k * input.section * input.section, unit: "A²s" })
+    notes.push(`Energía específica tolerable = k²S², con k = ${k} de IEC 60364-4-43 y S de un conductor.`)
+  } else {
+    lines.push({
+      label: "Energía específica tolerable",
+      value: 0,
+      unit: "",
+      text: input.energy === "cei" ? ENERGY_CEI : ENERGY_NA,
+    })
+  }
+  if (input.parallel > 1) notes.push(`${input.parallel} conductores en paralelo por fase.`)
+  return { lines, notes }
+}
