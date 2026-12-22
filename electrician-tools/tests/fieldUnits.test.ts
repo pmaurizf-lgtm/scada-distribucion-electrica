@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest"
 import { applyUnits, awgToMm2, powerToInternal, toCosPhi, toInternal, unitChoices } from "../src/calc/fieldUnits"
 import { currentFrom } from "../src/calc/linecalcs"
+import { sizeCable } from "../src/calc/iec60364"
 import { emergencyLight } from "../src/calc/seen"
 import { solvePower3 } from "../src/calc/power"
+import { SIZING_FX } from "../src/data/screenFormulas"
 
 describe("unidades de los campos", () => {
   it("ofrece las listas vistas y convierte a la unidad del cálculo", () => {
@@ -91,5 +93,39 @@ describe("unidades de los campos", () => {
     expect(a).toBeGreaterThan(b)
     expect(a).toBeCloseTo(745.699871582 / 230, 6)
     expect(b).toBeCloseTo(735.49875 / 230, 6)
+  })
+
+  it("la bifásica usa la misma corriente que la monofásica y no la trifásica", () => {
+    const job = {
+      voltage: 230,
+      powerW: 3000,
+      cosPhi: 0.9,
+      lengthM: 20,
+      dropLimitV: 9.2,
+      method: "A1" as const,
+      ambientC: 30,
+      metal: "cu" as const,
+      insulation: "pvc" as const,
+      circuits: 1,
+      maxSection: 1000,
+      parallelSameConduit: true,
+      allowSmall: false,
+    }
+    const mono = sizeCable({ ...job, system: "1" })
+    const bi = sizeCable({ ...job, system: "2" })
+    const tri = sizeCable({ ...job, system: "3", voltage: 400 })
+    const ib = (out: typeof mono) => out.lines.find((line) => line.label === "Corriente de diseño Ib")?.value
+    expect(ib(mono)).toBeCloseTo(3000 / (230 * 0.9), 6)
+    expect(ib(bi)).toBeCloseTo(ib(mono)!, 6)
+    expect(ib(tri)).toBeCloseTo(3000 / (Math.sqrt(3) * 400 * 0.9), 6)
+    expect(ib(bi)).not.toBeCloseTo(ib(tri)!, 3)
+    expect(bi.notes.some((note) => note.includes("No se usa √3"))).toBe(true)
+  })
+
+  it("el f(x) de dimensionado cambia con la norma", () => {
+    expect(SIZING_FX.iec[0]).toBe("Ib ≤ Iz")
+    expect(SIZING_FX.nec[0]).toContain("1,25")
+    expect(SIZING_FX.cec[0]).toContain("100/80")
+    expect(SIZING_FX.iec.join(" ")).not.toContain("1,25")
   })
 })

@@ -69,7 +69,8 @@ import {
 import { done, invalid, missing, type Outcome } from "../calc/outcome"
 import { parseNum } from "../calc/parse"
 import { useLang } from "../i18n/Lang"
-import { GenericForm, type Spec } from "./controls"
+import { formulasFor } from "../data/screenFormulas"
+import { FormulaToggle, GenericForm, type Spec } from "./controls"
 
 const SYS: Spec = {
   kind: "seg",
@@ -414,10 +415,21 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
 export function SheetView({ id }: { id: string }) {
   const spec = sheet(id === "cabletemp" ? "loss" : id)
   if (id === "cabletemp") {
-    return <GenericForm initial={{ ic: "", iz: "", tmax: "70", tamb: "30" }} fields={[num("ic", "Ic", "A"), num("iz", "Iz", "A"), num("tmax", "θmax", "°C"), num("tamb", "θamb", "°C")]} run={cableTemp} />
+    return (
+      <>
+        <FormulaToggle lines={formulasFor("cabletemp") ?? []} />
+        <GenericForm initial={{ ic: "", iz: "", tmax: "70", tamb: "30" }} fields={[num("ic", "Ic", "A"), num("iz", "Iz", "A"), num("tmax", "θmax", "°C"), num("tamb", "θamb", "°C")]} run={cableTemp} />
+      </>
+    )
   }
   if (!spec) return null
-  return <GenericForm initial={spec.initial} fields={spec.fields} run={spec.run} />
+  const lines = formulasFor(id)
+  return (
+    <>
+      {lines ? <FormulaToggle lines={lines} /> : null}
+      <GenericForm initial={spec.initial} fields={spec.fields} run={spec.run} />
+    </>
+  )
 }
 
 export function AwgTable() {

@@ -4,7 +4,8 @@ import { parseNum } from "../calc/parse"
 import { invalid } from "../calc/outcome"
 import { bladeFuse, diazedFuse, necConduit } from "../calc/seen"
 import { useLang } from "../i18n/Lang"
-import { CodeTabs, GenericForm, SelectField } from "./controls"
+import { formulasFor } from "../data/screenFormulas"
+import { CodeTabs, FormulaToggle, GenericForm, SelectField } from "./controls"
 import { NumberField } from "./Fields"
 import { OutcomeBody } from "./ResultPanel"
 import { ReferenceView } from "./ReferenceView"
@@ -46,6 +47,7 @@ export function ConduitSheet() {
           setOutcome(null)
         }}
       />
+      <FormulaToggle lines={formulasFor("tray") ?? []} />
       {tab !== "nec" ? (
         <p className="banner miss" role="status">
           {t(
@@ -115,6 +117,7 @@ export function FuseSheet() {
         ]}
         onChange={setTab}
       />
+      <FormulaToggle lines={formulasFor("fuses") ?? []} />
       {tab === "d" ? (
         <GenericForm
           initial={{ color: "rosa" }}

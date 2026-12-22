@@ -92,6 +92,25 @@ export type Spec = {
   when?: (values: Bag) => boolean
 }
 
+export function FormulaToggle({ lines }: { lines: string[] }) {
+  const { t } = useLang()
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="fx-block">
+      <button type="button" className="fx" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+        f(x)
+      </button>
+      {open ? (
+        <ul className="notes fx-panel">
+          {lines.map((line) => (
+            <li key={line}>{t(line)}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  )
+}
+
 export function GenericForm({
   initial,
   fields,

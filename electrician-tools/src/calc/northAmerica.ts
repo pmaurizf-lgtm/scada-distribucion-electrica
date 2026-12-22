@@ -245,6 +245,7 @@ export function sizeRaceway(job: RacewayJob): Outcome {
       }
       if (parallel > 1) lines.push({ label: "Conductores en paralelo", value: parallel, unit: "" })
       const notes = [
+        job.system === "2" ? "Bifásica: I = P / (U · cos φ). No se usa √3." : "",
         `${row.label}. Cobre, 60 °C, TW/UF. ${job.code === "nec" ? "NEC Table 310.16" : "CEC Table 2"}.`,
         `kt = ${kt.toLocaleString("es-ES")} (${job.code === "nec" ? "NEC Table 310.15(B)(1)(1)" : "CEC: Table 5A no corrige a 30 °C o menos"}). kg = ${kg.toLocaleString("es-ES")}.`,
         job.rating === "80"
@@ -255,7 +256,7 @@ export function sizeRaceway(job: RacewayJob): Outcome {
       if (parallel > 1) {
         notes.push(job.code === "nec" ? "Paralelos desde 1/0 AWG, NEC 310.10(G)." : "Paralelos desde 1/0 AWG, CEC Rule 12-108.")
       }
-      return done(formula, lines, { notes, badges: [row.label] })
+      return done(formula, lines, { notes: notes.filter((note) => note !== ""), badges: [row.label] })
     }
   }
   return invalid(

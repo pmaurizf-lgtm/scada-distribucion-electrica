@@ -589,7 +589,10 @@ function search(job: CableJob, ib: number, formula: string): { ok: true; pick: C
 function commonNotes(job: CableJob, pick: Candidate): string[] {
   const method = IEC_METHODS.find((item) => item.id === job.method)?.label ?? job.method
   const notes = [
-    `${method}. ${MATERIALS[job.metal].label}, ${job.insulation === "xlpe" ? "XLPE" : "PVC"}, ${loadedOf(job.system)} conductores cargados.`,
+    job.system === "2"
+      ? "Bifásica: Ib = P / (U · cos φ). No se usa √3. Iz sale de la columna citada de 2 conductores cargados."
+      : `${method}. ${MATERIALS[job.metal].label}, ${job.insulation === "xlpe" ? "XLPE" : "PVC"}, ${loadedOf(job.system)} conductores cargados.`,
+    job.system === "2" ? `${method}. ${MATERIALS[job.metal].label}, ${job.insulation === "xlpe" ? "XLPE" : "PVC"}, 2 conductores cargados.` : "",
     `Iz de tabla corregida con kt = ${pick.kt.toLocaleString("es-ES", { maximumFractionDigits: 3 })} y kg = ${pick.kg.toLocaleString("es-ES", { maximumFractionDigits: 2 })} (tablas B.52.14 y B.52.17).`,
     `La caída usa γ = ${pick.gamma.toLocaleString("es-ES", { maximumFractionDigits: 2 })} m/(Ω·mm²) a ${pick.condTemp} °C del conductor, distinta de la temperatura ambiente.`,
     "Valores de UNE-HD 60364-5-52 en el extracto usado. No se rellenan celdas que la tabla no publica.",
@@ -601,7 +604,7 @@ function commonNotes(job: CableJob, pick: Candidate): string[] {
   if (pick.parallel > 1 && job.parallelSameConduit) {
     notes.push("Los paralelos cuentan en el mismo conducto y entran en el factor de agrupamiento.")
   }
-  return notes
+  return notes.filter((note) => note !== "")
 }
 
 const SIZE_FORMULA = "Ib = P / (U · cos φ)  o  P / (√3 · U · cos φ);  Iz = Iz_tabla · kt · kg;  ΔU = k · L · Ib · cos φ / (γ · n · S)"

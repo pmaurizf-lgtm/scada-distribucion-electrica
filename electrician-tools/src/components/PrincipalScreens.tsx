@@ -36,7 +36,8 @@ import {
 import { invalid, missing, type Outcome } from "../calc/outcome"
 import { parseFactor, parseNum } from "../calc/parse"
 import { useLang } from "../i18n/Lang"
-import { CodeTabs, GenericForm, type Bag, type Spec } from "./controls"
+import { COORD_FX, INSULATED_FX, MINERAL_FX, SIZING_FX, formulasFor } from "../data/screenFormulas"
+import { CodeTabs, FormulaToggle, GenericForm, type Bag, type Spec } from "./controls"
 
 function TypesHint() {
   const { t } = useLang()
@@ -364,6 +365,7 @@ export function SizingScreen() {
           { id: "cec", label: "CEC" },
         ]}
       />
+      <FormulaToggle lines={SIZING_FX[code]} />
       {code === "iec" ? (
         <GenericForm initial={iecSizeInitial} fields={sizeFields("Tipo de instalación", IEC_METHODS.map((item) => ({ value: item.id, label: item.label })))} run={runSize} />
       ) : null}
@@ -469,6 +471,7 @@ export function CoordScreen() {
           { id: "cec", label: "CEC" },
         ]}
       />
+      <FormulaToggle lines={COORD_FX[code]} />
       {code === "iec" ? <GenericForm initial={coordInitial} fields={coordBase} run={runCoord} /> : null}
       {code === "cei" ? (
         <GenericForm
@@ -559,6 +562,7 @@ export function InsulatedScreen() {
   return (
     <>
       <CodeTabs value={code} onChange={setCode} options={[{ id: "iec", label: "IEC" }, { id: "cei", label: "CEI" }, { id: "nec", label: "NEC" }, { id: "cec", label: "CEC" }]} />
+      <FormulaToggle lines={INSULATED_FX[code]} />
       {code === "iec" ? (
         <GenericForm
           initial={{ method: "A1", metal: "cu", insul: "pvc", section: "0.5", ambient: "30", loaded: "2", parallel: "1", circuits: "1", reduce: "1" }}
@@ -656,6 +660,7 @@ export function MineralScreen() {
   return (
     <>
       <CodeTabs value={code} onChange={setCode} options={[{ id: "iec", label: "IEC" }, { id: "cei", label: "CEI" }, { id: "nec", label: "NEC" }, { id: "cec", label: "CEC" }]} />
+      <FormulaToggle lines={MINERAL_FX[code]} />
       {code === "iec" ? (
         <GenericForm
           initial={{ method: "C", metal: "cu", kind: "pvc", series: "750", section: "1.5", formation: "2", parallel: "1", ambient: "30", circuits: "1" }}
@@ -752,6 +757,8 @@ function runDrop(v: Bag): Outcome {
 
 export function DropScreen() {
   return (
+    <>
+    <FormulaToggle lines={formulasFor("drop") ?? []} />
     <GenericForm
       initial={{ system: "1", u: "", p: "", cos: "0,9", section: "0.5", parallel: "1", l: "", metal: "cu", cable: "uni", temp: "70" }}
       run={runDrop}
@@ -768,6 +775,7 @@ export function DropScreen() {
         { kind: "num", id: "temp", label: "Temperatura de funcionamiento", unit: "°C", placeholder: "70" },
       ]}
     />
+    </>
   )
 }
 
@@ -788,6 +796,8 @@ function runCurrent(v: Bag): Outcome {
 
 export function CurrentScreen() {
   return (
+    <>
+    <FormulaToggle lines={formulasFor("current") ?? []} />
     <GenericForm
       initial={{ system: "1", pair: "up", u: "", p: "", r: "", z: "", cos: "0,9", mode: "lag" }}
       run={runCurrent}
@@ -823,6 +833,7 @@ export function CurrentScreen() {
         { ...COS, label: "Valor de cos φ", when: (v) => (v.pair === "up" || v.pair === "pz" || v.pair === "ur") && v.system !== "dc" },
       ]}
     />
+    </>
   )
 }
 
@@ -840,6 +851,8 @@ function runVoltage(v: Bag): Outcome {
 
 export function VoltageScreen() {
   return (
+    <>
+    <FormulaToggle lines={formulasFor("voltage") ?? []} />
     <GenericForm
       initial={{ system: "1", pair: "ip", i: "", p: "", r: "", cos: "0,9" }}
       run={runVoltage}
@@ -852,6 +865,7 @@ export function VoltageScreen() {
         { ...COS, label: "Cos φ", when: (v) => v.pair !== "ir" && v.system !== "dc" },
       ]}
     />
+    </>
   )
 }
 
@@ -865,6 +879,8 @@ function runActive(v: Bag): Outcome {
 
 export function ActiveScreen() {
   return (
+    <>
+    <FormulaToggle lines={formulasFor("active") ?? []} />
     <GenericForm
       initial={{ system: "1", pair: "ui", u: "", i: "", cos: "0,9" }}
       run={runActive}
@@ -876,11 +892,14 @@ export function ActiveScreen() {
         { ...COS, label: "Cos φ" },
       ]}
     />
+    </>
   )
 }
 
 export function ApparentScreen() {
   return (
+    <>
+    <FormulaToggle lines={formulasFor("apparent") ?? []} />
     <GenericForm
       initial={{ system: "1", pair: "ui", u: "", i: "" }}
       run={(v) => {
@@ -896,11 +915,14 @@ export function ApparentScreen() {
         { kind: "num", id: "i", label: "Corriente", unit: "A", placeholder: "10" },
       ]}
     />
+    </>
   )
 }
 
 export function ReactiveScreen() {
   return (
+    <>
+    <FormulaToggle lines={formulasFor("reactive") ?? []} />
     <GenericForm
       initial={{ system: "1", pair: "ui", u: "", i: "", cos: "0,9" }}
       run={(v) => {
@@ -919,11 +941,14 @@ export function ReactiveScreen() {
         { ...COS, label: "Cos φ" },
       ]}
     />
+    </>
   )
 }
 
 export function PfScreen() {
   return (
+    <>
+    <FormulaToggle lines={formulasFor("pf") ?? []} />
     <GenericForm
       initial={{ system: "1", pair: "uip", u: "", i: "", p: "" }}
       run={(v) => {
@@ -941,11 +966,14 @@ export function PfScreen() {
         { kind: "num", id: "p", label: "Potencia activa", unit: "W", power: "active", placeholder: "2000" },
       ]}
     />
+    </>
   )
 }
 
 export function ResistanceScreen() {
   return (
+    <>
+    <FormulaToggle lines={formulasFor("resistance") ?? []} />
     <GenericForm
       initial={{ system: "1", pair: "ui", u: "", i: "", cos: "0,9" }}
       run={(v) => {
@@ -963,11 +991,14 @@ export function ResistanceScreen() {
         { ...COS, label: "Cos φ" },
       ]}
     />
+    </>
   )
 }
 
 export function ImpedanceScreen() {
   return (
+    <>
+    <FormulaToggle lines={formulasFor("impedance") ?? []} />
     <GenericForm
       initial={{ system: "1", pair: "ui", u: "", i: "" }}
       run={(v) => {
@@ -983,11 +1014,14 @@ export function ImpedanceScreen() {
         { kind: "num", id: "i", label: "Corriente", unit: "A", placeholder: "10" },
       ]}
     />
+    </>
   )
 }
 
 export function MaxDropScreen() {
   return (
+    <>
+    <FormulaToggle lines={formulasFor("lmax") ?? []} />
     <GenericForm
       initial={{ system: "1", u: "", p: "", cos: "0,9", section: "0.5", parallel: "1", drop: "4", metal: "cu", cable: "uni", temp: "70" }}
       run={(v) => {
@@ -1024,11 +1058,14 @@ export function MaxDropScreen() {
         { kind: "num", id: "temp", label: "Temperatura de funcionamiento", unit: "°C", placeholder: "70" },
       ]}
     />
+    </>
   )
 }
 
 export function MaxIscScreen() {
   return (
+    <>
+    <FormulaToggle lines={formulasFor("lisc") ?? []} />
     <GenericForm
       initial={{ kind: "tn", u: "", inn: "", curve: "B", ia: "", metal: "cu", sp: "1.5", np: "1", sn: "1.5", nn: "1" }}
       run={(v) => {
@@ -1089,5 +1126,6 @@ export function MaxIscScreen() {
         { kind: "num", id: "nn", label: "Paralelos de neutro", placeholder: "1", when: (v) => v.kind !== "tt" },
       ]}
     />
+    </>
   )
 }
