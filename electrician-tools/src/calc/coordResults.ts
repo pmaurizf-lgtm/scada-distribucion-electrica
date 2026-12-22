@@ -1,7 +1,8 @@
 import { kFactor, type Metal } from "./materials"
 import type { Line } from "./outcome"
 
-const PE_TEXT = "No se calcula: no hay una regla citada de esa sección."
+const PE_TEXT = "No se calcula: no hay una regla citada de esa sección en esta norma."
+const PE_AL = "No se calcula: la tabla citada de IEC 60364-5-54 está en mm² de cobre."
 const ENERGY_CEI = "No se calcula: la tabla de K de CEI no está cargada y el formulario no pide K."
 const ENERGY_NA = "No se calcula: no hay un k citado de esta norma. El k de IEC no se aplica aquí."
 const DROP_MISSING = "No se calcula: falta la longitud."
@@ -13,6 +14,13 @@ export function employmentLine(amps: number): Line {
     return { label: "Corriente de empleo", value: milli, unit: "mA", text, primary: true }
   }
   return { label: "Corriente de empleo", value: amps, unit: "A", primary: true }
+}
+
+/** IEC 60364-5-54, tabla 54.2, mismo material. Reproducción Siemens, mm² Cu. */
+export function iecProtectiveSection(phaseMm2: number): number {
+  if (phaseMm2 <= 16) return phaseMm2
+  if (phaseMm2 <= 35) return 16
+  return phaseMm2 / 2
 }
 
 export function ratingRange(ratings: number[], current: number, ceiling: number): string {
@@ -47,7 +55,14 @@ export function coordResultLines(input: {
   const lines: Line[] = [
     { label: "Sección de fase", value: input.section, unit: "mm²", primary: true },
     { label: "Sección de neutro", value: input.section, unit: "mm²" },
-    { label: "Sección del conductor de protección", value: 0, unit: "", text: PE_TEXT },
+    input.energy === "iec" && input.metal === "cu"
+      ? { label: "Sección del conductor de protección", value: iecProtectiveSection(input.section), unit: "mm²" }
+      : {
+          label: "Sección del conductor de protección",
+          value: 0,
+          unit: "",
+          text: input.energy === "iec" ? PE_AL : PE_TEXT,
+        },
     employmentLine(input.employmentA),
     {
       label: "Corriente nominal del dispositivo de protección",
@@ -62,8 +77,11 @@ export function coordResultLines(input: {
     input.system === "3"
       ? "El neutro queda igual que la fase: no hay una regla citada de neutro reducido."
       : "El neutro o el retorno tiene la misma sección que la fase.",
+    input.energy === "iec" && input.metal === "cu"
+      ? "Conductor de protección según IEC 60364-5-54, tabla 54.2, mismo material: S si la fase es 16 mm² o menos, 16 mm² hasta 35 mm² de fase, y la mitad de la fase por encima."
+      : "",
     "No se comprueba I2 ni la energía que deja pasar el dispositivo: el formulario no pide la curva.",
-  ]
+  ].filter((note) => note !== "")
   const canLoss = input.dropV != null && input.dropPct != null && input.lengthM != null && input.lengthM > 0 && input.gamma != null
   if (canLoss && input.dropV != null && input.dropPct != null && input.lengthM != null && input.gamma != null) {
     const conductors = input.system === "3" ? 3 : 2

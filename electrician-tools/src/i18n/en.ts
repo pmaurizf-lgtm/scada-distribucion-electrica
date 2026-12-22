@@ -342,7 +342,9 @@ export const EN: Record<string, string> = {
   "Tensión con carga": "Voltage under load",
   "Pérdida de potencia": "Power loss",
   "Energía específica tolerable": "Allowable specific energy",
-  "No se calcula: no hay una regla citada de esa sección.": "Not calculated: there is no cited rule for that cross-section.",
+  "No se calcula: no hay una regla citada de esa sección en esta norma.": "Not calculated: this standard has no cited rule for that cross-section.",
+  "No se calcula: la tabla citada de IEC 60364-5-54 está en mm² de cobre.":
+    "Not calculated: the cited IEC 60364-5-54 table is in mm² of copper.",
   "No se calcula: la tabla de K de CEI no está cargada y el formulario no pide K.":
     "Not calculated: the CEI K table is not loaded and the sheet does not ask for K.",
   "No se calcula: no hay un k citado de esta norma. El k de IEC no se aplica aquí.":
@@ -490,6 +492,8 @@ export const EN: Record<string, string> = {
     "The neutral stays equal to the phase: there is no cited rule for a reduced neutral.",
   "El neutro o el retorno tiene la misma sección que la fase.":
     "The neutral or the return has the same cross-section as the phase.",
+  "Conductor de protección según IEC 60364-5-54, tabla 54.2, mismo material: S si la fase es 16 mm² o menos, 16 mm² hasta 35 mm² de fase, y la mitad de la fase por encima.":
+    "Protective conductor per IEC 60364-5-54, table 54.2, same material: S when the phase is 16 mm² or less, 16 mm² up to a 35 mm² phase, and half the phase above that.",
   "No se comprueba I2 ni la energía que deja pasar el dispositivo: el formulario no pide la curva.":
     "I2 and the energy let through by the device are not checked: the sheet does not ask for the curve.",
   "La pérdida usa P = n · I² · R, con R = L / (γ · S · nparalelos) y la corriente de empleo.":

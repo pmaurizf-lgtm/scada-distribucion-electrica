@@ -3,6 +3,7 @@ import { groupingFactor, insulatedCapacity, mineralCapacity, sizeCable, tableCur
 import { coordinateCei, insulatedCei, mineralCei } from "../src/calc/cei"
 import { activePower, apparentPower, impedance, maxLengthIsc, powerFactor, resistance } from "../src/calc/linecalcs"
 import { bareCec, bareNec, coordinateRaceway, insulatedNa, sizeRaceway } from "../src/calc/northAmerica"
+import { iecProtectiveSection } from "../src/calc/coordResults"
 import { gammaAt } from "../src/calc/materials"
 
 function line(outcome: { lines: { label: string; unit: string; value: number }[] }, label: string, unit: string) {
@@ -70,6 +71,7 @@ describe("UNE-HD 60364", () => {
     expect(out.status).toBe("ok")
     expect(line(out, "Sección de fase", "mm²")).toBe(1.5)
     expect(line(out, "Sección de neutro", "mm²")).toBe(1.5)
+    expect(line(out, "Sección del conductor de protección", "mm²")).toBe(1.5)
     expect(out.lines.find((item) => item.label === "Corriente nominal del dispositivo de protección")?.text).toContain("10")
     expect(line(out, "Energía específica tolerable", "A²s")).toBeCloseTo(115 * 115 * 1.5 * 1.5, 6)
   })
@@ -100,12 +102,24 @@ describe("UNE-HD 60364", () => {
     expect(out.status).toBe("ok")
     expect(out.lines.find((item) => item.label === "Corriente de empleo")?.text).toBe("483,092 mA")
     expect(out.lines.find((item) => item.label === "Corriente nominal del dispositivo de protección")?.text).toBe("6 - 10 - 13 A")
+    expect(line(out, "Sección de fase", "mm²")).toBe(1.5)
+    expect(line(out, "Sección de neutro", "mm²")).toBe(1.5)
+    expect(line(out, "Sección del conductor de protección", "mm²")).toBe(1.5)
     expect(line(out, "Ampacidad", "A")).toBeCloseTo(14.5, 6)
     expect(line(out, "Caída de tensión", "V")).toBeCloseTo(drop, 6)
     expect(line(out, "Tensión con carga", "V")).toBeCloseTo(230 - drop, 6)
     expect(line(out, "Pérdida de potencia", "W")).toBeCloseTo(loss, 6)
     expect(line(out, "Pérdida de potencia", "%")).toBeCloseTo((loss / 100) * 100, 6)
-    expect(out.lines.find((item) => item.label === "Sección del conductor de protección")?.text).toContain("No se calcula")
+    expect(line(out, "Energía específica tolerable", "A²s")).toBeCloseTo(29756.25, 6)
+  })
+
+  it("aplica la tabla 54.2 al conductor de protección IEC", () => {
+    expect(iecProtectiveSection(1.5)).toBe(1.5)
+    expect(iecProtectiveSection(16)).toBe(16)
+    expect(iecProtectiveSection(25)).toBe(16)
+    expect(iecProtectiveSection(35)).toBe(16)
+    expect(iecProtectiveSection(50)).toBe(25)
+    expect(iecProtectiveSection(70)).toBe(35)
   })
 
   it("corrige Iz de un cable aislado y rechaza 0,5 mm²", () => {
@@ -226,6 +240,7 @@ describe("NEC, CEC y CEI con celdas citadas", () => {
     expect(line(coord, "Corriente de empleo", "A")).toBeCloseTo(10, 5)
     expect(coord.lines.find((item) => item.label === "Corriente nominal del dispositivo de protección")?.text).toContain("15")
     expect(coord.lines.find((item) => item.label === "Energía específica tolerable")?.text).toContain("No se calcula")
+    expect(coord.lines.find((item) => item.label === "Sección del conductor de protección")?.text).toContain("No se calcula")
     expect(coord.lines.find((item) => item.label === "Caída de tensión")?.text).toContain("No se calcula")
     const withDrop = coordinateRaceway({
       code: "cec",

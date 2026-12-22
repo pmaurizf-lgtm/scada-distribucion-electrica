@@ -70,6 +70,7 @@ Esas conversiones están en la web de Gallina: voltage RMS and peak, power, ener
 - Conductividad a 20 °C: cobre 56 y aluminio 35 m/(Ω·mm²), corregida con `α` (0,00393 y 0,00403 /°C).
 - La intensidad admisible de la sección es una tabla reducida de IEC 60364-5-52 (PVC/XLPE, métodos B1 y C, 30 °C, un circuito), reproducida en documentación de fabricante. No lleva factores de corrección.
 - `k` del K²S²: Cu PVC 115, Cu XLPE 143, Al PVC 76, Al XLPE 94 (IEC 60364-4-43).
+- Conductor de protección IEC, mismo material, cobre: IEC 60364-5-54, tabla 54.2. Reproducción: Siemens, Technical Series 20, «Protective Conductor Dimensioning in Substations». S ≤ 16 mm² → S; 16 < S ≤ 35 → 16 mm²; S > 35 → S/2. La reproducción está en mm² Cu: el aluminio avisa. CEI, NEC y CEC no aplican esta tabla.
 - El cortocircuito en bornes del transformador supone red infinita: `Icc = In · 100 / uk`. Al final de la línea la fuente se toma como reactancia pura. No es un cálculo IEC 60909.
 - El coste en €/kWh es una ayuda de obra. Gallina documenta la conversión de energía; el precio de la tarifa no está en el listado de Cálculos eléctricos. El mismo autor tiene otra app, Consumo eléctrico.
 
