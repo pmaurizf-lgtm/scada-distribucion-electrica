@@ -36,6 +36,7 @@ import { formulaOf, formulasOf } from "../data/currentFormulas"
 import { formulasOfSheet } from "../data/sheetFormulas"
 import { evalFormula, formulaReady as sheetFormulaReady } from "../calc/sheetEval"
 import { withComplexVoltage } from "../calc/voltageWave"
+import { withComplexPower } from "../calc/powerWave"
 import { CodeTabs, GenericForm, type Bag, type Spec } from "./controls"
 import { CurrentFormulaSheet } from "./CurrentFormulaSheet"
 import { NumberField, SegmentField } from "./Fields"
@@ -982,12 +983,38 @@ export function ActiveScreen() {
   return <QuantityScreen sheetId="active" initial={{ system: "1", u: "", i: "", s: "", q: "", r: "", z: "", cos: "0,9" }} fields={[SYSTEM, Q_U, Q_I, Q_S, Q_Q, Q_R, Q_Z, { ...COS, label: "Cos φ" }]} />
 }
 
+const POWER_MODE: Spec = {
+  kind: "seg",
+  id: "mode",
+  label: "Cos φ",
+  when: (v) => v.system !== "dc",
+  options: [
+    { value: "lag", label: "Atraso" },
+    { value: "lead", label: "Adelanto" },
+    { value: "fixed", label: "Valor fijo" },
+  ],
+}
+
 export function ApparentScreen() {
-  return <QuantityScreen sheetId="apparent" initial={{ system: "1", u: "", i: "", p: "", q: "", r: "", z: "", cos: "0,9" }} fields={[SYSTEM, Q_U, Q_I, Q_P, Q_Q, Q_R, Q_Z, { ...COS, label: "Cos φ" }]} />
+  return (
+    <GenericForm
+      sheetId="apparent"
+      initial={{ system: "1", u: "", i: "", p: "", q: "", r: "", z: "", cos: "0,9", mode: "lag" }}
+      fields={[SYSTEM, Q_U, Q_I, Q_P, Q_Q, Q_R, Q_Z, POWER_MODE, { ...COS, label: "Valor de cos φ" }]}
+      run={(v, chosen) => withComplexPower("apparent", runQuantity("apparent", v, chosen), v)}
+    />
+  )
 }
 
 export function ReactiveScreen() {
-  return <QuantityScreen sheetId="reactive" initial={{ system: "1", u: "", i: "", p: "", s: "", r: "", z: "", cos: "0,9" }} fields={[SYSTEM, Q_U, Q_I, Q_P, Q_S, Q_R, Q_Z, { ...COS, label: "Cos φ" }]} />
+  return (
+    <GenericForm
+      sheetId="reactive"
+      initial={{ system: "1", u: "", i: "", p: "", s: "", r: "", z: "", cos: "0,9", mode: "lag" }}
+      fields={[SYSTEM, Q_U, Q_I, Q_P, Q_S, Q_R, Q_Z, POWER_MODE, { ...COS, label: "Valor de cos φ" }]}
+      run={(v, chosen) => withComplexPower("reactive", runQuantity("reactive", v, chosen), v)}
+    />
+  )
 }
 
 export function PfScreen() {

@@ -321,6 +321,16 @@ export const EN: Record<string, string> = {
   Corriente: "Current",
   "Corriente compleja": "Complex current",
   "Corriente polar": "Polar current",
+  "Potencia compleja": "Complex power",
+  "Potencia polar": "Polar power",
+  "Sin P, Q o factor de potencia, la potencia compleja no queda determinada.":
+    "Without P, Q, or a power factor, the complex power is not determined.",
+  "En continua la potencia reactiva es cero.": "In DC the reactive power is zero.",
+  "En atraso Q es positiva; en adelanto, negativa.": "With lag Q is positive; with lead it is negative.",
+  "La tensión de la gráfica sale de la potencia y de la corriente.": "The graph voltage comes from the power and the current.",
+  "La corriente de la gráfica sale de la potencia y de la tensión.": "The graph current comes from the power and the voltage.",
+  "Sin tensión y corriente introducidas o deducibles, la gráfica no se dibuja.":
+    "Without an entered or derived voltage and current, the graph is not drawn.",
   "Tensión compleja": "Complex voltage",
   "Tensión polar": "Polar voltage",
   "En continua la tensión es real: la parte imaginaria es cero.": "In DC the voltage is real: the imaginary part is zero.",
