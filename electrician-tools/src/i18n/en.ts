@@ -321,6 +321,16 @@ export const EN: Record<string, string> = {
   Corriente: "Current",
   "Corriente compleja": "Complex current",
   "Corriente polar": "Polar current",
+  "Tensión compleja": "Complex voltage",
+  "Tensión polar": "Polar voltage",
+  "En continua la tensión es real: la parte imaginaria es cero.": "In DC the voltage is real: the imaginary part is zero.",
+  "La corriente se toma como referencia, ángulo 0. En atraso la tensión va delante; en adelanto, detrás.":
+    "Current is the reference, angle 0. With lag the voltage comes first; with lead it follows.",
+  "La corriente de la gráfica sale de la tensión calculada y de los datos introducidos.":
+    "The graph current comes from the calculated voltage and the entered data.",
+  "Sin corriente introducida o deducible, la gráfica no dibuja la intensidad.":
+    "Without an entered or derived current, the graph does not draw the current.",
+  "La corriente es la referencia de la gráfica.": "Current is the graph reference.",
   "Tensión e intensidad": "Voltage and current",
   "Tensión de fase": "Phase voltage",
   pico: "peak",

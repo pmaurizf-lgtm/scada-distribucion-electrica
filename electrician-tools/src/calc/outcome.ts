@@ -13,6 +13,8 @@ export type CurrentWave = {
   voltageName: string
   angleDeg: number | null
   sense: "lag" | "lead" | "fixed" | "none"
+  reference?: "voltage" | "current"
+  currentKnown?: boolean
 }
 
 export type Outcome = {

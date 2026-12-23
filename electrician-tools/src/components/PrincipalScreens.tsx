@@ -35,6 +35,7 @@ import { applyUnits } from "../calc/fieldUnits"
 import { formulaOf, formulasOf } from "../data/currentFormulas"
 import { formulasOfSheet } from "../data/sheetFormulas"
 import { evalFormula, formulaReady as sheetFormulaReady } from "../calc/sheetEval"
+import { withComplexVoltage } from "../calc/voltageWave"
 import { CodeTabs, GenericForm, type Bag, type Spec } from "./controls"
 import { CurrentFormulaSheet } from "./CurrentFormulaSheet"
 import { NumberField, SegmentField } from "./Fields"
@@ -947,7 +948,34 @@ function QuantityScreen({ sheetId, fields, initial }: { sheetId: string; fields:
 }
 
 export function VoltageScreen() {
-  return <QuantityScreen sheetId="voltage" initial={{ system: "1", i: "", p: "", s: "", q: "", r: "", z: "", cos: "0,9" }} fields={[SYSTEM, Q_I, Q_P, Q_S, Q_Q, Q_R, Q_Z, { ...COS, label: "Cos φ" }]} />
+  return (
+    <GenericForm
+      sheetId="voltage"
+      initial={{ system: "1", i: "", p: "", s: "", q: "", r: "", z: "", cos: "0,9", mode: "lag" }}
+      fields={[
+        SYSTEM,
+        Q_I,
+        Q_P,
+        Q_S,
+        Q_Q,
+        Q_R,
+        Q_Z,
+        {
+          kind: "seg",
+          id: "mode",
+          label: "Cos φ",
+          when: (v) => v.system !== "dc",
+          options: [
+            { value: "lag", label: "Atraso" },
+            { value: "lead", label: "Adelanto" },
+            { value: "fixed", label: "Valor fijo" },
+          ],
+        },
+        { ...COS, label: "Valor de cos φ" },
+      ]}
+      run={(v, chosen) => withComplexVoltage(runQuantity("voltage", v, chosen), v, chosen)}
+    />
+  )
 }
 
 export function ActiveScreen() {
