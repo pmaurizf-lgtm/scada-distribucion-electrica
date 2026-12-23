@@ -240,6 +240,9 @@ export const EN: Record<string, string> = {
   "Alterna monofásica": "Single-phase AC",
   "Alterna trifásica": "Three-phase AC",
   "Alterna bifásica": "Two-phase AC",
+  Monofásica: "Single-phase",
+  Bifásica: "Two-phase",
+  Trifásica: "Three-phase",
   Continua: "DC",
   "Faltan datos.": "Missing data.",
   coordinación: "coordination",
@@ -324,8 +327,14 @@ export const EN: Record<string, string> = {
   "Un periodo": "One cycle",
   Desfase: "Phase shift",
   "En continua la corriente es real: la parte imaginaria es cero.": "In DC the current is real: the imaginary part is zero.",
-  "La impedancia no da el ángulo. La forma compleja y el desfase no quedan determinados.":
-    "The impedance does not give the angle. The complex form and the phase shift are not determined.",
+  "Sin factor de potencia, la forma compleja y el desfase no quedan determinados.":
+    "Without a power factor, the complex form and the phase shift are not determined.",
+  "Las fórmulas destacadas se pueden usar con los datos introducidos.":
+    "The highlighted formulas can be used with the entered data.",
+  "Faltan datos para esa fórmula.": "Data is missing for that formula.",
+  "Faltan datos para una fórmula de este tipo de corriente.": "Data is missing for a formula of this current type.",
+  "Esa fórmula no es de este tipo de corriente.": "That formula is not for this current type.",
+  "Con esos datos la corriente no queda definida.": "With those data the current is not defined.",
   "Valor fijo no indica adelanto o atraso. El signo del ángulo no queda determinado.":
     "A fixed value does not say lead or lag. The sign of the angle is not determined.",
   "La tensión se toma como referencia, ángulo 0. En atraso la corriente va detrás; en adelanto, delante.":

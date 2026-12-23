@@ -10,6 +10,7 @@ import {
 import { copperClass5Resistance20, resistanceAtTemp } from "./iec60228"
 import { gammaAt, MATERIALS, type Metal } from "./materials"
 import { done, invalid, missing, withWave, type Outcome } from "./outcome"
+import { formulaOf, type CurrentFormula, type CurrentNeed } from "../data/currentFormulas"
 import { formatQty } from "./format"
 import { phiDeg, sinFromCos } from "./take"
 
@@ -111,6 +112,8 @@ function shownCurrent(outcome: Outcome, wave: {
   angleKnown: boolean
   mode: LeadMode
   derivedVoltage: boolean
+  graphVoltage?: number
+  graphName?: string
 }): Outcome {
   if (outcome.status !== "ok") return outcome
   const current = outcome.lines.find((line) => line.label === "Corriente")?.value
@@ -133,14 +136,14 @@ function shownCurrent(outcome: Outcome, wave: {
   }
   if (wave.system === "dc") {
     notes.push("En continua la corriente es real: la parte imaginaria es cero.")
-  } else if (!wave.angleKnown) {
-    notes.push("La impedancia no da el ángulo. La forma compleja y el desfase no quedan determinados.")
+  } else   if (!wave.angleKnown) {
+    notes.push("Sin factor de potencia, la forma compleja y el desfase no quedan determinados.")
   } else if (sense === "fixed") {
     notes.push("Valor fijo no indica adelanto o atraso. El signo del ángulo no queda determinado.")
   } else {
     notes.push("La tensión se toma como referencia, ángulo 0. En atraso la corriente va detrás; en adelanto, delante.")
   }
-  if (wave.system === "3") notes.push("La gráfica usa la tensión de fase, U / √3, y la corriente de línea.")
+  if (wave.system === "3" && wave.graphVoltage == null) notes.push("La gráfica usa la tensión de fase, U / √3, y la corriente de línea.")
   if (wave.derivedVoltage) notes.push("La tensión de la gráfica sale de la misma corriente y de R o Z.")
   if (wave.angleKnown || sense === "fixed") {
     notes.push("La gráfica recorre un periodo. El pico es el valor eficaz por √2. No hace falta la frecuencia para ver el desfase.")
@@ -149,9 +152,9 @@ function shownCurrent(outcome: Outcome, wave: {
     { ...outcome, lines, notes },
     {
       kind: wave.system === "dc" ? "dc" : "ac",
-      voltageRms: phaseVoltage(wave.system, wave.voltage),
+      voltageRms: wave.graphVoltage ?? phaseVoltage(wave.system, wave.voltage),
       currentRms: current,
-      voltageName: wave.system === "3" ? "Tensión de fase" : "Tensión",
+      voltageName: wave.graphName ?? (wave.system === "3" ? "Tensión de fase" : "Tensión"),
       angleDeg: angle,
       sense: wave.angleKnown || sense === "fixed" ? sense : "none",
     },
@@ -252,6 +255,92 @@ export function currentFrom(input: {
       derivedVoltage: false,
     },
   )
+}
+
+export type CurrentInputs = {
+  u?: number | null
+  p?: number | null
+  s?: number | null
+  q?: number | null
+  r?: number | null
+  z?: number | null
+  cos?: number | null
+}
+
+function positive(value: number | null | undefined): value is number {
+  return value != null && value > 0
+}
+
+export function formulaReady(formula: CurrentFormula, input: CurrentInputs, system: SystemId): boolean {
+  return formula.needs.every((need) => needReady(need, input, system))
+}
+
+function needReady(need: CurrentNeed, input: CurrentInputs, system: SystemId): boolean {
+  if (need === "cos") return system === "dc" || (input.cos != null && input.cos > 0 && input.cos <= 1)
+  if (need === "sin") return input.cos != null && input.cos > 0 && input.cos < 1
+  return positive(input[need])
+}
+
+export function currentFromFormula(input: {
+  system: SystemId
+  formulaId: string
+  values: CurrentInputs
+  lead?: LeadMode
+}): Outcome {
+  const formula = formulaOf(input.system, input.formulaId)
+  if (!formula) return invalid("Esa fórmula no es de este tipo de corriente.", "I")
+  if (!formulaReady(formula, input.values, input.system)) {
+    return missing("Faltan datos para esa fórmula.", formula.text)
+  }
+  const v = input.values
+  const cos = input.system === "dc" ? 1 : (v.cos as number)
+  const sin = sinFromCos(input.system === "dc" ? 1 : (v.cos ?? 1))
+  const k = input.system === "3" ? Math.sqrt(3) : 1
+  const plainU = formula.id === "u-z" || formula.id === "u-r"
+  let current = 0
+  let voltage = v.u ?? 0
+  let derived = false
+  const cosKnown = input.system === "dc" || (v.cos != null && v.cos > 0 && v.cos <= 1)
+  let angleKnown = cosKnown
+  let resistive = false
+
+  if (formula.id === "p-u") current = (v.p as number) / (k * (v.u as number) * cos)
+  else if (formula.id === "p-z") current = Math.sqrt((v.p as number) / (k * (v.z as number) * cos))
+  else if (formula.id === "p-r") {
+    current = Math.sqrt((v.p as number) / (k * (v.r as number)))
+    resistive = true
+    angleKnown = true
+  } else if (formula.id === "u-z") {
+    current = (v.u as number) / (v.z as number)
+    angleKnown = cosKnown
+  } else if (formula.id === "u-r") current = ((v.u as number) * (input.system === "dc" ? 1 : cos)) / (v.r as number)
+  else if (formula.id === "s-u") current = (v.s as number) / (k * (v.u as number))
+  else if (formula.id === "s-z") current = Math.sqrt((v.s as number) / (k * (v.z as number)))
+  else if (formula.id === "s-r") current = Math.sqrt(((v.s as number) * cos) / (k * (v.r as number)))
+  else if (formula.id === "q-u") current = (v.q as number) / (k * (v.u as number) * sin)
+  else if (formula.id === "q-z") current = Math.sqrt((v.q as number) / (k * (v.z as number) * sin))
+  else if (formula.id === "q-r") current = Math.sqrt(((v.q as number) * cos) / (k * (v.r as number) * sin))
+
+  if (!(current > 0) || !Number.isFinite(current)) return invalid("Con esos datos la corriente no queda definida.", formula.text)
+
+  if (!(voltage > 0)) {
+    if (positive(v.z)) voltage = current * v.z * (plainU ? 1 : k)
+    else if (positive(v.r)) voltage = (current * v.r * (plainU ? 1 : k)) / (resistive || input.system === "dc" ? 1 : cos)
+    derived = voltage > 0
+  }
+
+  const mode = resistive || input.system === "dc" ? "lag" : (input.lead ?? "lag")
+  const graphPlain = input.system === "3" && plainU
+  return shownCurrent(done(formula.text, [{ label: "Corriente", value: current, unit: "A", primary: true }]), {
+    system: input.system,
+    voltage: voltage > 0 ? voltage : 1,
+    cosPhi: resistive || input.system === "dc" ? 1 : (v.cos ?? 1),
+    angleKnown: input.system === "dc" ? true : angleKnown,
+    mode,
+    derivedVoltage: derived,
+    graphVoltage: graphPlain ? voltage : undefined,
+    graphName: graphPlain ? "Tensión" : undefined,
+  })
 }
 
 export function voltageFrom(input: {

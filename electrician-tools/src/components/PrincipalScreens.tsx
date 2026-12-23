@@ -12,8 +12,10 @@ import { coordinateCei, insulatedCei, mineralCei } from "../calc/cei"
 import {
   activePower,
   apparentPower,
-  currentFrom,
+  currentFromFormula,
+  formulaReady,
   impedance,
+  type CurrentInputs,
   maxLengthDrop,
   maxLengthIsc,
   powerFactor,
@@ -36,8 +38,13 @@ import {
 import { invalid, missing, type Outcome } from "../calc/outcome"
 import { parseFactor, parseNum } from "../calc/parse"
 import { useLang } from "../i18n/Lang"
+import { applyUnits } from "../calc/fieldUnits"
+import { formulasOf } from "../data/currentFormulas"
 import { COORD_BOOK, INSULATED_BOOK, MINERAL_BOOK, SIZING_BOOK, formulasFor } from "../data/screenFormulas"
 import { CodeTabs, FormulaToggle, GenericForm, type Bag, type Spec } from "./controls"
+import { CurrentFormulaSheet } from "./CurrentFormulaSheet"
+import { NumberField, SegmentField } from "./Fields"
+import { OutcomeBody } from "./ResultPanel"
 
 function TypesHint() {
   const { t } = useLang()
@@ -785,61 +792,136 @@ export function DropScreen() {
   )
 }
 
-function runCurrent(v: Bag): Outcome {
-  const pair = v.pair === "ur" || v.pair === "pr" || v.pair === "uz" || v.pair === "pz" ? v.pair : "up"
-  const voltage = parseNum(v.u) ?? 0
-  const power = parseNum(v.p) ?? 0
-  const res = parseNum(v.r) ?? 0
-  const z = parseNum(v.z) ?? 0
-  const cos = cosOf(v)
-  if (pair === "up" && (parseNum(v.u) == null || parseNum(v.p) == null || cos == null)) return miss("I")
-  if (pair === "ur" && (parseNum(v.u) == null || parseNum(v.r) == null || cos == null)) return miss("I")
-  if (pair === "uz" && (parseNum(v.u) == null || parseNum(v.z) == null)) return miss("I")
-  if (pair === "pr" && (parseNum(v.p) == null || parseNum(v.r) == null)) return miss("I")
-  if (pair === "pz" && (parseNum(v.p) == null || parseNum(v.z) == null || cos == null)) return miss("I")
-  const lead = v.mode === "lead" || v.mode === "fixed" ? v.mode : "lag"
-  return currentFrom({ system: systemOf(v.system), pair, voltage, powerW: power, resistance: res, impedance: z, cosPhi: cos ?? 1, lead })
+const CURRENT_FIELDS: Spec[] = [
+  SYSTEM,
+  { kind: "num", id: "u", label: "Tensión", unit: "V", placeholder: "230" },
+  { kind: "num", id: "p", label: "Potencia", unit: "W", placeholder: "2000", power: "active" },
+  { kind: "num", id: "s", label: "Potencia aparente", unit: "VA", placeholder: "2300", power: "apparent", when: (v) => v.system !== "dc" },
+  { kind: "num", id: "q", label: "Potencia reactiva", unit: "var", placeholder: "1000", power: "reactive", when: (v) => v.system !== "dc" },
+  { kind: "num", id: "r", label: "Resistencia", unit: "Ω", placeholder: "10" },
+  { kind: "num", id: "z", label: "Impedancia", unit: "Ω", placeholder: "10", when: (v) => v.system !== "dc" },
+  {
+    kind: "seg",
+    id: "mode",
+    label: "Cos φ",
+    when: (v) => v.system !== "dc",
+    options: [
+      { value: "lag", label: "Atraso" },
+      { value: "lead", label: "Adelanto" },
+      { value: "fixed", label: "Valor fijo" },
+    ],
+  },
+  { ...COS, label: "Valor de cos φ", when: (v) => v.system !== "dc" },
+]
+
+function currentInputs(v: Bag): CurrentInputs {
+  return {
+    u: parseNum(v.u),
+    p: parseNum(v.p),
+    s: parseNum(v.s),
+    q: parseNum(v.q),
+    r: parseNum(v.r),
+    z: parseNum(v.z),
+    cos: v.system === "dc" ? 1 : parseFactor(v.cos),
+  }
 }
 
 export function CurrentScreen() {
+  const { t } = useLang()
+  const [values, setValues] = useState<Bag>({ system: "1", u: "", p: "", s: "", q: "", r: "", z: "", cos: "0,9", mode: "lag" })
+  const [chosen, setChosen] = useState<string | null>(null)
+  const [open, setOpen] = useState(false)
+  const [outcome, setOutcome] = useState<Outcome | null>(null)
+  const system = systemOf(values.system)
+
+  function set(id: string, value: string) {
+    setValues((current) => ({ ...current, [id]: value }))
+    if (id === "system") setChosen(null)
+  }
+
+  function converted(): { ok: true; values: Bag } | { ok: false; message: string } {
+    return applyUnits(CURRENT_FIELDS, values)
+  }
+
+  function readyValues(): CurrentInputs {
+    const ready = converted()
+    return currentInputs(ready.ok ? ready.values : values)
+  }
+
+  function calculate() {
+    const ready = converted()
+    if (!ready.ok) {
+      setOutcome(invalid(ready.message, ""))
+      return
+    }
+    const inputs = currentInputs(ready.values)
+    const usable = formulasOf(system).filter((formula) => formulaReady(formula, inputs, system))
+    const formulaId = chosen && usable.some((formula) => formula.id === chosen) ? chosen : usable[0]?.id
+    if (!formulaId) {
+      setOutcome(missing("Faltan datos para una fórmula de este tipo de corriente.", "I"))
+      return
+    }
+    setChosen(formulaId)
+    const lead = ready.values.mode === "lead" || ready.values.mode === "fixed" ? ready.values.mode : "lag"
+    setOutcome(currentFromFormula({ system, formulaId, values: inputs, lead }))
+  }
+
   return (
     <>
-    <FormulaToggle lines={formulasFor("current") ?? []} />
-    <GenericForm
-      initial={{ system: "1", pair: "up", u: "", p: "", r: "", z: "", cos: "0,9", mode: "lag" }}
-      run={runCurrent}
-      fields={[
-        SYSTEM,
-        {
-          kind: "sel",
-          id: "pair",
-          label: "Entradas",
-          options: [
-            { value: "up", label: "Tensión / Potencia" },
-            { value: "uz", label: "Tensión / Impedancia" },
-            { value: "ur", label: "Tensión / Resistencia" },
-            { value: "pz", label: "Potencia / Impedancia" },
-            { value: "pr", label: "Potencia / Resistencia" },
-          ],
-        },
-        { kind: "num", id: "u", label: "Tensión", unit: "V", placeholder: "230", when: (v) => v.pair === "up" || v.pair === "ur" || v.pair === "uz" },
-        { kind: "num", id: "p", label: "Potencia", unit: "W", placeholder: "2000", when: (v) => v.pair === "up" || v.pair === "pr" || v.pair === "pz" },
-        { kind: "num", id: "r", label: "Resistencia", unit: "Ω", placeholder: "10", when: (v) => v.pair === "ur" || v.pair === "pr" },
-        { kind: "num", id: "z", label: "Impedancia", unit: "Ω", placeholder: "10", when: (v) => v.pair === "uz" || v.pair === "pz" },
-        {
-          kind: "seg",
-          id: "mode",
-          label: "Cos φ",
-          when: (v) => (v.pair === "up" || v.pair === "pz" || v.pair === "ur") && v.system !== "dc",
-          options: [
-            { value: "lag", label: "Atraso" },
-            { value: "lead", label: "Adelanto" },
-            { value: "fixed", label: "Valor fijo" },
-          ],
-        },
-        { ...COS, label: "Valor de cos φ", when: (v) => (v.pair === "up" || v.pair === "pz" || v.pair === "ur") && v.system !== "dc" },
-      ]}
-    />
+      <div className="fx-block">
+        <button type="button" className="fx" aria-expanded={open} onClick={() => setOpen(true)}>
+          f(x)
+        </button>
+      </div>
+      {open ? (
+        <CurrentFormulaSheet
+          system={system}
+          values={readyValues()}
+          chosen={chosen}
+          onChoose={setChosen}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          calculate()
+        }}
+      >
+        {CURRENT_FIELDS.map((field) => {
+          if (field.when && !field.when(values)) return null
+          if (field.kind === "seg") {
+            return (
+              <SegmentField
+                key={field.id}
+                id={field.id}
+                label={field.label}
+                value={values[field.id] ?? ""}
+                options={field.options ?? []}
+                onChange={(value) => set(field.id, value)}
+              />
+            )
+          }
+          return (
+            <NumberField
+              key={field.id}
+              id={field.id}
+              label={field.label}
+              unit={field.unit}
+              unitValue={field.pf ? values[`${field.id}__u`] ?? "Cos φ" : values[`${field.id}__u`] ?? field.unit}
+              placeholder={field.placeholder}
+              field={field}
+              value={values[field.id] ?? ""}
+              onChange={(value) => set(field.id, value)}
+              onUnitChange={(unit) => set(field.pf ? `${field.id}__u` : `${field.id}__u`, unit)}
+            />
+          )
+        })}
+        <button className="calc-go" type="submit">
+          {t("Calcular")}
+        </button>
+        {outcome ? <OutcomeBody outcome={outcome} /> : null}
+      </form>
     </>
   )
 }

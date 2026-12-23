@@ -528,6 +528,11 @@ button { cursor: pointer; }
   padding-bottom: 28px;
 }
 
+.fx-type-tabs button {
+  font-size: 0.82rem;
+  padding: 0 4px;
+}
+
 .fx-flow {
   display: block;
   width: 100%;
@@ -566,6 +571,38 @@ button { cursor: pointer; }
 .fx-legend strong { font-weight: 900; }
 
 .fx-note { color: var(--muted); font-size: 0.92rem; }
+
+.fx-group {
+  margin: 0 0 8px;
+  text-align: center;
+  font-size: 1.15rem;
+}
+
+.fx-formula {
+  display: block;
+  width: 100%;
+  margin: 0 0 14px;
+  padding: 8px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  text-align: center;
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.fx-formula.is-ready {
+  color: var(--ink);
+}
+
+.fx-formula.is-chosen {
+  color: var(--green);
+}
+
+.fx-formula:disabled {
+  cursor: default;
+}
 
 .fx-ok {
   flex: none;

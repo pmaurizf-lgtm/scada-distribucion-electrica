@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { groupingFactor, insulatedCapacity, mineralCapacity, sizeCable, tableCurrent, temperatureFactor, coordinateCable } from "../src/calc/iec60364"
 import { coordinateCei, insulatedCei, mineralCei } from "../src/calc/cei"
-import { activePower, apparentPower, currentFrom, impedance, maxLengthIsc, powerFactor, resistance, voltageDrop } from "../src/calc/linecalcs"
+import { activePower, apparentPower, currentFrom, currentFromFormula, impedance, maxLengthIsc, powerFactor, resistance, voltageDrop } from "../src/calc/linecalcs"
+import { formulasOf } from "../src/data/currentFormulas"
 import { bareCec, bareNec, coordinateRaceway, insulatedNa, sizeRaceway } from "../src/calc/northAmerica"
 import { iecProtectiveSection } from "../src/calc/coordResults"
 import { gammaAt } from "../src/calc/materials"
@@ -11,6 +12,44 @@ function line(outcome: { lines: { label: string; unit: string; value: number }[]
   expect(found, `${label} ${unit}`).toBeTruthy()
   return found!.value
 }
+
+describe("fórmulas de corriente", () => {
+  it("monofásica lista las fórmulas de la nota y calcula con S y U", () => {
+    expect(formulasOf("1").map((item) => item.text)).toEqual([
+      "I = P / (U × cos φ)",
+      "I = √(P / (Z × cos φ))",
+      "I = √(P / R)",
+      "I = U / Z",
+      "I = (U × cos φ) / R",
+      "I = S / U",
+      "I = √(S / Z)",
+      "I = √((S × cos φ) / R)",
+      "I = Q / (U × sin φ)",
+      "I = √(Q / (Z × sin φ))",
+      "I = √((Q × cos φ) / (R × sin φ))",
+    ])
+    const out = currentFromFormula({ system: "1", formulaId: "s-u", values: { s: 2300, u: 230 } })
+    expect(out.status).toBe("ok")
+    expect(line(out, "Corriente", "A")).toBeCloseTo(10, 6)
+    expect(out.formula).toBe("I = S / U")
+  })
+
+  it("trifásica y bifásica usan las fórmulas de la nota", () => {
+    expect(formulasOf("2")).toHaveLength(11)
+    expect(formulasOf("3").map((item) => item.text)).toContain("I = P / (√3 × U × cos φ)")
+    expect(formulasOf("3").map((item) => item.text)).toContain("I = U / Z")
+    const tri = currentFromFormula({
+      system: "3",
+      formulaId: "p-u",
+      values: { p: 2000, u: 400, cos: 0.9 },
+      lead: "lag",
+    })
+    expect(line(tri, "Corriente", "A")).toBeCloseTo(2000 / (Math.sqrt(3) * 400 * 0.9), 6)
+    expect(tri.lines.find((item) => item.label === "Corriente compleja")?.text).toBe("2,887 − j 1,398 A")
+    const bi = currentFromFormula({ system: "2", formulaId: "u-z", values: { u: 230, z: 23 } })
+    expect(line(bi, "Corriente", "A")).toBeCloseTo(10, 6)
+  })
+})
 
 describe("corriente compleja", () => {
   it("monofásica 230 V, 2000 W, 0,9 en atraso", () => {
