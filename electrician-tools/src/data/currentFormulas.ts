@@ -7,6 +7,9 @@ export type MathNode =
   | { kind: "row"; items: MathNode[] }
   | { kind: "frac"; num: MathNode; den: MathNode }
   | { kind: "sqrt"; inner: MathNode }
+  | { kind: "sup"; base: MathNode; exp: MathNode }
+  | { kind: "abs"; inner: MathNode }
+  | { kind: "paren"; inner: MathNode }
 
 export type CurrentFormula = {
   id: string

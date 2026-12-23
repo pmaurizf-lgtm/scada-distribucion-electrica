@@ -10,19 +10,12 @@ import {
 } from "../calc/iec60364"
 import { coordinateCei, insulatedCei, mineralCei } from "../calc/cei"
 import {
-  activePower,
-  apparentPower,
   currentFromFormula,
   formulaReady,
-  impedance,
   type CurrentInputs,
   maxLengthDrop,
   maxLengthIsc,
-  powerFactor,
-  reactivePower,
-  resistance,
   voltageDrop,
-  voltageFrom,
   type FaultKind,
 } from "../calc/linecalcs"
 import {
@@ -40,8 +33,9 @@ import { parseFactor, parseNum } from "../calc/parse"
 import { useLang } from "../i18n/Lang"
 import { applyUnits } from "../calc/fieldUnits"
 import { formulaOf, formulasOf } from "../data/currentFormulas"
-import { COORD_BOOK, INSULATED_BOOK, MINERAL_BOOK, SIZING_BOOK, formulasFor } from "../data/screenFormulas"
-import { CodeTabs, FormulaToggle, GenericForm, type Bag, type Spec } from "./controls"
+import { formulasOfSheet } from "../data/sheetFormulas"
+import { evalFormula, formulaReady as sheetFormulaReady } from "../calc/sheetEval"
+import { CodeTabs, GenericForm, type Bag, type Spec } from "./controls"
 import { CurrentFormulaSheet } from "./CurrentFormulaSheet"
 import { NumberField, SegmentField } from "./Fields"
 import { OutcomeBody } from "./ResultPanel"
@@ -376,12 +370,11 @@ export function SizingScreen() {
           { id: "cec", label: "CEC" },
         ]}
       />
-      <FormulaToggle book={SIZING_BOOK} start={code} />
       {code === "iec" ? (
-        <GenericForm initial={iecSizeInitial} fields={sizeFields("Tipo de instalación", IEC_METHODS.map((item) => ({ value: item.id, label: item.label })))} run={runSize} />
+        <GenericForm sheetId="sizing" formulaStart={code} initial={iecSizeInitial} fields={sizeFields("Tipo de instalación", IEC_METHODS.map((item) => ({ value: item.id, label: item.label })))} run={runSize} />
       ) : null}
       {code === "nec" ? (
-        <GenericForm
+        <GenericForm sheetId="sizing" formulaStart={code}
           run={(v) => runNaSize("nec", v, true)}
           initial={{ system: "1", u: "", cont: "", non: "", cos: "0,9", l: "", drop: "4", install: "race", ambient: "26-30", metal: "cu", temp: "60", count: "lt4", max: "2000", same: "1" }}
           fields={[
@@ -404,7 +397,7 @@ export function SizingScreen() {
         />
       ) : null}
       {code === "cec" ? (
-        <GenericForm
+        <GenericForm sheetId="sizing" formulaStart={code}
           run={(v) => runNaSize("cec", v, true)}
           initial={{ system: "1", u: "", cont: "", non: "", cos: "0,9", l: "", drop: "4", install: "race", ambient: "26-30", metal: "cu", temp: "60", count: "1-3", max: "2000", same: "1" }}
           fields={[
@@ -482,10 +475,9 @@ export function CoordScreen() {
           { id: "cec", label: "CEC" },
         ]}
       />
-      <FormulaToggle book={COORD_BOOK} start={code} />
-      {code === "iec" ? <GenericForm initial={coordInitial} fields={coordBase} run={runCoord} /> : null}
+      {code === "iec" ? <GenericForm sheetId="coord" formulaStart={code} initial={coordInitial} fields={coordBase} run={runCoord} /> : null}
       {code === "cei" ? (
-        <GenericForm
+        <GenericForm sheetId="coord" formulaStart={code}
           run={runCeiCoord}
           initial={{ ...coordInitial, method: "1", max: "240" }}
           fields={coordBase.map((field) =>
@@ -498,7 +490,7 @@ export function CoordScreen() {
         />
       ) : null}
       {code === "nec" ? (
-        <GenericForm
+        <GenericForm sheetId="coord" formulaStart={code}
           run={(v) => runNaCoord("nec", v)}
           initial={{ system: "1", u: "", cont: "", non: "", cos: "0,9", l: "", install: "race", ambient: "26-30", metal: "cu", temp: "60", count: "lt4", drop: "4", device: "mcb", rating: "80", max: "2000", same: "1" }}
           fields={[
@@ -523,7 +515,7 @@ export function CoordScreen() {
         />
       ) : null}
       {code === "cec" ? (
-        <GenericForm
+        <GenericForm sheetId="coord" formulaStart={code}
           run={(v) => runNaCoord("cec", v)}
           initial={{ system: "1", u: "", cont: "", non: "", cos: "0,9", l: "", install: "race", ambient: "26-30", metal: "cu", temp: "60", count: "1-3", drop: "4", device: "mcb", rating: "80", max: "2000", same: "1" }}
           fields={[
@@ -575,9 +567,8 @@ export function InsulatedScreen() {
   return (
     <>
       <CodeTabs value={code} onChange={setCode} options={[{ id: "iec", label: "IEC" }, { id: "cei", label: "CEI" }, { id: "nec", label: "NEC" }, { id: "cec", label: "CEC" }]} />
-      <FormulaToggle book={INSULATED_BOOK} start={code} />
       {code === "iec" ? (
-        <GenericForm
+        <GenericForm sheetId="insulated" formulaStart={code}
           initial={{ method: "A1", metal: "cu", insul: "pvc", section: "0.5", ambient: "30", loaded: "2", parallel: "1", circuits: "1", reduce: "1" }}
           run={runInsulated}
           fields={[
@@ -594,7 +585,7 @@ export function InsulatedScreen() {
         />
       ) : null}
       {code === "cei" ? (
-        <GenericForm
+        <GenericForm sheetId="insulated" formulaStart={code}
           run={runCeiInsulated}
           initial={{ method: "1", metal: "cu", insul: "pvc", section: "1.5", ambient: "30", loaded: "2", parallel: "1", circuits: "1", reduce: "1" }}
           fields={[
@@ -611,7 +602,7 @@ export function InsulatedScreen() {
         />
       ) : null}
       {code === "nec" ? (
-        <GenericForm
+        <GenericForm sheetId="insulated" formulaStart={code}
           run={(v) => runNaInsulated("nec", v)}
           initial={{ install: "race", section: "14", temp: "60", metal: "cu", ambient: "26-30", count: "lt4", parallel: "1", reduce: "1" }}
           fields={[
@@ -628,7 +619,7 @@ export function InsulatedScreen() {
         />
       ) : null}
       {code === "cec" ? (
-        <GenericForm
+        <GenericForm sheetId="insulated" formulaStart={code}
           run={(v) => runNaInsulated("cec", v)}
           initial={{ install: "race", section: "14", temp: "60", metal: "cu", ambient: "26-30", count: "1-3", parallel: "1", reduce: "1" }}
           fields={[
@@ -673,9 +664,8 @@ export function MineralScreen() {
   return (
     <>
       <CodeTabs value={code} onChange={setCode} options={[{ id: "iec", label: "IEC" }, { id: "cei", label: "CEI" }, { id: "nec", label: "NEC" }, { id: "cec", label: "CEC" }]} />
-      <FormulaToggle book={MINERAL_BOOK} start={code} />
       {code === "iec" ? (
-        <GenericForm
+        <GenericForm sheetId="mineral" formulaStart={code}
           initial={{ method: "C", metal: "cu", kind: "pvc", series: "750", section: "1.5", formation: "2", parallel: "1", ambient: "30", circuits: "1" }}
           run={runMineral}
           fields={[
@@ -692,7 +682,7 @@ export function MineralScreen() {
         />
       ) : null}
       {code === "cei" ? (
-        <GenericForm
+        <GenericForm sheetId="mineral" formulaStart={code}
           run={runCeiMineral}
           initial={{ method: "11", kind: "pvc", series: "750", section: "1.5", loaded: "2", parallel: "1", ambient: "30", circuits: "1" }}
           fields={[
@@ -708,7 +698,7 @@ export function MineralScreen() {
         />
       ) : null}
       {code === "nec" ? (
-        <GenericForm
+        <GenericForm sheetId="mineral" formulaStart={code}
           run={(v) => {
             const parallel = parseNum(v.parallel)
             if (parallel == null) return miss("Iz")
@@ -729,7 +719,7 @@ export function MineralScreen() {
         />
       ) : null}
       {code === "cec" ? (
-        <GenericForm
+        <GenericForm sheetId="mineral" formulaStart={code}
           run={() => bareCec()}
           initial={{ install: "air", kind: "bare", metal: "cu", section: "8", parallel: "1", ambient: "40" }}
           fields={[
@@ -771,8 +761,7 @@ function runDrop(v: Bag): Outcome {
 export function DropScreen() {
   return (
     <>
-    <FormulaToggle lines={formulasFor("drop") ?? []} />
-    <GenericForm
+    <GenericForm sheetId="drop"
       initial={{ system: "1", u: "", p: "", cos: "0,9", section: "0.5", parallel: "1", l: "", metal: "cu", cable: "uni", temp: "70" }}
       run={runDrop}
       fields={[
@@ -933,192 +922,62 @@ export function CurrentScreen() {
   )
 }
 
-function runVoltage(v: Bag): Outcome {
-  const pair = v.pair === "ir" ? "ir" : "ip"
-  const current = parseNum(v.i)
-  const power = parseNum(v.p)
-  const res = parseNum(v.r)
-  const cos = cosOf(v)
-  if (current == null) return miss("U")
-  if (pair === "ip" && (power == null || cos == null)) return miss("U")
-  if (pair === "ir" && res == null) return miss("U")
-  return voltageFrom({ system: systemOf(v.system), pair, current, powerW: power ?? 0, resistance: res ?? 0, cosPhi: cos ?? 1 })
+const Q_U: Spec = { kind: "num", id: "u", label: "Tensión", unit: "V", placeholder: "230" }
+const Q_I: Spec = { kind: "num", id: "i", label: "Corriente", unit: "A", placeholder: "10" }
+const Q_P: Spec = { kind: "num", id: "p", label: "Potencia", unit: "W", placeholder: "2000", power: "active" }
+const Q_S: Spec = { kind: "num", id: "s", label: "Potencia aparente", unit: "VA", placeholder: "2300", power: "apparent", when: (v) => v.system !== "dc" }
+const Q_Q: Spec = { kind: "num", id: "q", label: "Potencia reactiva", unit: "var", placeholder: "1000", power: "reactive", when: (v) => v.system !== "dc" }
+const Q_R: Spec = { kind: "num", id: "r", label: "Resistencia", unit: "Ω", placeholder: "10" }
+const Q_Z: Spec = { kind: "num", id: "z", label: "Impedancia", unit: "Ω", placeholder: "10", when: (v) => v.system !== "dc" }
+
+function runQuantity(sheetId: string, v: Bag, chosen?: string | null): Outcome {
+  const system = systemOf(v.system)
+  const formulas = formulasOfSheet(sheetId, system).filter((formula) => formula.rel === "=")
+  const usable = formulas.filter((formula) => sheetFormulaReady(formula.text, v))
+  const formulaId = chosen && usable.some((formula) => formula.id === chosen) ? chosen : usable[0]?.id
+  const formula = formulas.find((item) => item.id === formulaId)
+  if (!formula) return missing("Faltan datos para una fórmula de este tipo de corriente.", sheetId)
+  const out = evalFormula(formula.text, v, formula.resultLabel ?? "Resultado", formula.resultUnit ?? "")
+  return out
+}
+
+
+function QuantityScreen({ sheetId, fields, initial }: { sheetId: string; fields: Spec[]; initial: Bag }) {
+  return <GenericForm sheetId={sheetId} initial={initial} fields={fields} run={(v, chosen) => runQuantity(sheetId, v, chosen)} />
 }
 
 export function VoltageScreen() {
-  return (
-    <>
-    <FormulaToggle lines={formulasFor("voltage") ?? []} />
-    <GenericForm
-      initial={{ system: "1", pair: "ip", i: "", p: "", r: "", cos: "0,9" }}
-      run={runVoltage}
-      fields={[
-        SYSTEM,
-        { kind: "sel", id: "pair", label: "Entradas", options: [{ value: "ip", label: "Corriente / Potencia" }, { value: "ir", label: "Corriente / Resistencia" }] },
-        { kind: "num", id: "i", label: "Corriente", unit: "A", placeholder: "10" },
-        { kind: "num", id: "p", label: "Potencia", unit: "W", placeholder: "2000", when: (v) => v.pair !== "ir" },
-        { kind: "num", id: "r", label: "Resistencia", unit: "Ω", placeholder: "23", when: (v) => v.pair === "ir" },
-        { ...COS, label: "Cos φ", when: (v) => v.pair !== "ir" && v.system !== "dc" },
-      ]}
-    />
-    </>
-  )
-}
-
-function runActive(v: Bag): Outcome {
-  const voltage = parseNum(v.u)
-  const current = parseNum(v.i)
-  const cos = cosOf(v)
-  if (voltage == null || current == null || cos == null) return miss("P")
-  return activePower({ system: systemOf(v.system), voltage, current, cosPhi: cos })
+  return <QuantityScreen sheetId="voltage" initial={{ system: "1", i: "", p: "", s: "", q: "", r: "", z: "", cos: "0,9" }} fields={[SYSTEM, Q_I, Q_P, Q_S, Q_Q, Q_R, Q_Z, { ...COS, label: "Cos φ" }]} />
 }
 
 export function ActiveScreen() {
-  return (
-    <>
-    <FormulaToggle lines={formulasFor("active") ?? []} />
-    <GenericForm
-      initial={{ system: "1", pair: "ui", u: "", i: "", cos: "0,9" }}
-      run={runActive}
-      fields={[
-        SYSTEM,
-        { kind: "sel", id: "pair", label: "Entradas", options: [{ value: "ui", label: "Tensión / Corriente" }] },
-        { kind: "num", id: "u", label: "Tensión", unit: "V", placeholder: "230" },
-        { kind: "num", id: "i", label: "Corriente", unit: "A", placeholder: "10" },
-        { ...COS, label: "Cos φ" },
-      ]}
-    />
-    </>
-  )
+  return <QuantityScreen sheetId="active" initial={{ system: "1", u: "", i: "", s: "", q: "", r: "", z: "", cos: "0,9" }} fields={[SYSTEM, Q_U, Q_I, Q_S, Q_Q, Q_R, Q_Z, { ...COS, label: "Cos φ" }]} />
 }
 
 export function ApparentScreen() {
-  return (
-    <>
-    <FormulaToggle lines={formulasFor("apparent") ?? []} />
-    <GenericForm
-      initial={{ system: "1", pair: "ui", u: "", i: "" }}
-      run={(v) => {
-        const voltage = parseNum(v.u)
-        const current = parseNum(v.i)
-        if (voltage == null || current == null) return miss("S")
-        return apparentPower({ system: systemOf(v.system), voltage, current })
-      }}
-      fields={[
-        SYSTEM,
-        { kind: "sel", id: "pair", label: "Entradas", options: [{ value: "ui", label: "Tensión / Corriente" }] },
-        { kind: "num", id: "u", label: "Tensión", unit: "V", placeholder: "230" },
-        { kind: "num", id: "i", label: "Corriente", unit: "A", placeholder: "10" },
-      ]}
-    />
-    </>
-  )
+  return <QuantityScreen sheetId="apparent" initial={{ system: "1", u: "", i: "", p: "", q: "", r: "", z: "", cos: "0,9" }} fields={[SYSTEM, Q_U, Q_I, Q_P, Q_Q, Q_R, Q_Z, { ...COS, label: "Cos φ" }]} />
 }
 
 export function ReactiveScreen() {
-  return (
-    <>
-    <FormulaToggle lines={formulasFor("reactive") ?? []} />
-    <GenericForm
-      initial={{ system: "1", pair: "ui", u: "", i: "", cos: "0,9" }}
-      run={(v) => {
-        const voltage = parseNum(v.u)
-        const current = parseNum(v.i)
-        const cos = cosOf(v)
-        if (v.system !== "dc" && (voltage == null || current == null || cos == null)) return miss("Q")
-        if (v.system === "dc") return reactivePower({ system: "dc", voltage: voltage ?? 0, current: current ?? 0, cosPhi: 1 })
-        return reactivePower({ system: systemOf(v.system), voltage: voltage as number, current: current as number, cosPhi: cos as number })
-      }}
-      fields={[
-        SYSTEM,
-        { kind: "sel", id: "pair", label: "Entradas", options: [{ value: "ui", label: "Tensión / Corriente" }] },
-        { kind: "num", id: "u", label: "Tensión", unit: "V", placeholder: "230", when: (v) => v.system !== "dc" },
-        { kind: "num", id: "i", label: "Corriente", unit: "A", placeholder: "10", when: (v) => v.system !== "dc" },
-        { ...COS, label: "Cos φ" },
-      ]}
-    />
-    </>
-  )
+  return <QuantityScreen sheetId="reactive" initial={{ system: "1", u: "", i: "", p: "", s: "", r: "", z: "", cos: "0,9" }} fields={[SYSTEM, Q_U, Q_I, Q_P, Q_S, Q_R, Q_Z, { ...COS, label: "Cos φ" }]} />
 }
 
 export function PfScreen() {
-  return (
-    <>
-    <FormulaToggle lines={formulasFor("pf") ?? []} />
-    <GenericForm
-      initial={{ system: "1", pair: "uip", u: "", i: "", p: "" }}
-      run={(v) => {
-        const voltage = parseNum(v.u)
-        const current = parseNum(v.i)
-        const power = parseNum(v.p)
-        if (voltage == null || current == null || power == null) return miss("cos φ")
-        return powerFactor({ system: systemOf(v.system), voltage, current, powerW: power })
-      }}
-      fields={[
-        SYSTEM,
-        { kind: "sel", id: "pair", label: "Entradas", options: [{ value: "uip", label: "Tensión / Corriente / Potencia activa" }] },
-        { kind: "num", id: "u", label: "Tensión", unit: "V", placeholder: "230" },
-        { kind: "num", id: "i", label: "Corriente", unit: "A", placeholder: "10" },
-        { kind: "num", id: "p", label: "Potencia activa", unit: "W", power: "active", placeholder: "2000" },
-      ]}
-    />
-    </>
-  )
+  return <QuantityScreen sheetId="pf" initial={{ system: "1", u: "", i: "", p: "", s: "", q: "", r: "", z: "", cos: "0,9" }} fields={[SYSTEM, Q_U, Q_I, Q_P, Q_S, Q_Q, Q_R, Q_Z]} />
 }
 
 export function ResistanceScreen() {
-  return (
-    <>
-    <FormulaToggle lines={formulasFor("resistance") ?? []} />
-    <GenericForm
-      initial={{ system: "1", pair: "ui", u: "", i: "", cos: "0,9" }}
-      run={(v) => {
-        const voltage = parseNum(v.u)
-        const current = parseNum(v.i)
-        const cos = cosOf(v)
-        if (voltage == null || current == null || cos == null) return miss("R")
-        return resistance({ system: systemOf(v.system), voltage, current, cosPhi: cos })
-      }}
-      fields={[
-        SYSTEM,
-        { kind: "sel", id: "pair", label: "Entradas", options: [{ value: "ui", label: "Tensión / Corriente" }] },
-        { kind: "num", id: "u", label: "Tensión", unit: "V", placeholder: "230" },
-        { kind: "num", id: "i", label: "Corriente", unit: "A", placeholder: "10" },
-        { ...COS, label: "Cos φ" },
-      ]}
-    />
-    </>
-  )
+  return <QuantityScreen sheetId="resistance" initial={{ system: "1", u: "", i: "", p: "", s: "", q: "", z: "", cos: "0,9" }} fields={[SYSTEM, Q_U, Q_I, Q_P, Q_S, Q_Q, Q_Z, { ...COS, label: "Cos φ" }]} />
 }
 
 export function ImpedanceScreen() {
-  return (
-    <>
-    <FormulaToggle lines={formulasFor("impedance") ?? []} />
-    <GenericForm
-      initial={{ system: "1", pair: "ui", u: "", i: "" }}
-      run={(v) => {
-        const voltage = parseNum(v.u)
-        const current = parseNum(v.i)
-        if (voltage == null || current == null) return miss("Z")
-        return impedance({ system: systemOf(v.system), voltage, current })
-      }}
-      fields={[
-        SYSTEM,
-        { kind: "sel", id: "pair", label: "Entradas", options: [{ value: "ui", label: "Tensión / Corriente" }] },
-        { kind: "num", id: "u", label: "Tensión", unit: "V", placeholder: "230" },
-        { kind: "num", id: "i", label: "Corriente", unit: "A", placeholder: "10" },
-      ]}
-    />
-    </>
-  )
+  return <QuantityScreen sheetId="impedance" initial={{ system: "1", u: "", i: "", p: "", s: "", q: "", r: "", cos: "0,9" }} fields={[SYSTEM, Q_U, Q_I, Q_P, Q_S, Q_Q, Q_R, { ...COS, label: "Cos φ" }]} />
 }
 
 export function MaxDropScreen() {
   return (
     <>
-    <FormulaToggle lines={formulasFor("lmax") ?? []} />
-    <GenericForm
+    <GenericForm sheetId="lmax"
       initial={{ system: "1", u: "", p: "", cos: "0,9", section: "0.5", parallel: "1", drop: "4", metal: "cu", cable: "uni", temp: "70" }}
       run={(v) => {
         const voltage = parseNum(v.u)
@@ -1161,8 +1020,7 @@ export function MaxDropScreen() {
 export function MaxIscScreen() {
   return (
     <>
-    <FormulaToggle lines={formulasFor("lisc") ?? []} />
-    <GenericForm
+    <GenericForm sheetId="lisc"
       initial={{ kind: "tn", u: "", inn: "", curve: "B", ia: "", metal: "cu", sp: "1.5", np: "1", sn: "1.5", nn: "1" }}
       run={(v) => {
         const voltage = parseNum(v.u)

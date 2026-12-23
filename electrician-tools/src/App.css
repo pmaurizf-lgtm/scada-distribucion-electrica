@@ -614,6 +614,7 @@ button { cursor: pointer; }
   display: flex;
   justify-content: center;
   align-items: center;
+  flex-wrap: wrap;
   width: 100%;
   margin: 0 0 18px;
   padding: 10px 4px;
@@ -632,7 +633,13 @@ button { cursor: pointer; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.28em;
+  flex-wrap: wrap;
+  gap: 0.28em 0.32em;
+  max-width: 100%;
+}
+
+.math-text {
+  white-space: nowrap;
 }
 
 .math-frac {
@@ -649,6 +656,22 @@ button { cursor: pointer; }
 
 .math-den {
   padding: 0.08em 0.28em 0;
+}
+
+.math-sup {
+  display: inline-flex;
+  align-items: flex-start;
+}
+
+.math-sup sup {
+  font-size: 0.62em;
+  line-height: 1;
+}
+
+.math-abs,
+.math-paren {
+  display: inline-flex;
+  align-items: center;
 }
 
 .math-sqrt {

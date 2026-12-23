@@ -23,6 +23,34 @@ function Node({ node }: { node: MathNode }) {
       </span>
     )
   }
+  if (node.kind === "sup") {
+    return (
+      <span className="math-sup">
+        <Node node={node.base} />
+        <sup>
+          <Node node={node.exp} />
+        </sup>
+      </span>
+    )
+  }
+  if (node.kind === "paren") {
+    return (
+      <span className="math-paren">
+        <span className="math-text">(</span>
+        <Node node={node.inner} />
+        <span className="math-text">)</span>
+      </span>
+    )
+  }
+  if (node.kind === "abs") {
+    return (
+      <span className="math-abs">
+        <span className="math-text">|</span>
+        <Node node={node.inner} />
+        <span className="math-text">|</span>
+      </span>
+    )
+  }
   return (
     <span className="math-sqrt">
       <span className="math-radical" aria-hidden="true">
@@ -35,11 +63,21 @@ function Node({ node }: { node: MathNode }) {
   )
 }
 
-export function FormulaMath({ math, label }: { math: MathNode; label?: string }) {
+export function FormulaMath({
+  math,
+  lhs = "I",
+  rel = "=",
+  label,
+}: {
+  math: MathNode
+  lhs?: MathNode | string
+  rel?: string
+  label?: string
+}) {
   return (
     <span className="math-eq" aria-label={label}>
-      <span className="math-text">I</span>
-      <span className="math-text">=</span>
+      {typeof lhs === "string" ? <span className="math-text">{lhs}</span> : <Node node={lhs} />}
+      <span className="math-text">{rel}</span>
       <Node node={math} />
     </span>
   )

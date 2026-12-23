@@ -6,7 +6,7 @@ import { invalid } from "../calc/outcome"
 import { NumberField, SegmentField } from "./Fields"
 import { OutcomeBody } from "./ResultPanel"
 import { FormulaSheet } from "./FormulaSheet"
-import type { FormulaBook } from "../data/screenFormulas"
+import { sheetBook } from "../data/sheetFormulas"
 
 export function CodeTabs<T extends string>({
   value,
@@ -94,15 +94,27 @@ export type Spec = {
   when?: (values: Bag) => boolean
 }
 
-export function FormulaToggle({ lines, book, start }: { lines?: string[]; book?: FormulaBook; start?: string }) {
+export function FormulaToggle({
+  sheetId,
+  start,
+  values,
+  chosen,
+  onChoose,
+}: {
+  sheetId: string
+  start?: string
+  values?: Record<string, string>
+  chosen?: string | null
+  onChoose?: (id: string) => void
+}) {
   const [open, setOpen] = useState(false)
-  const view: FormulaBook = book ?? { pages: { main: { cards: lines ?? [], legend: [] } } }
+  if (!sheetBook(sheetId)) return null
   return (
     <div className="fx-block">
       <button type="button" className="fx" aria-expanded={open} onClick={() => setOpen(true)}>
         f(x)
       </button>
-      {open ? <FormulaSheet book={view} start={start} onClose={() => setOpen(false)} /> : null}
+      {open ? <FormulaSheet sheetId={sheetId} start={start} values={values} chosen={chosen} onChoose={onChoose} onClose={() => setOpen(false)} /> : null}
     </div>
   )
 }
@@ -113,19 +125,25 @@ export function GenericForm({
   run,
   notice,
   extra,
+  sheetId,
+  formulaStart,
 }: {
   initial: Bag
   fields: Spec[]
-  run?: (values: Bag) => Outcome
+  run?: (values: Bag, formulaId?: string | null) => Outcome
   notice?: string
   extra?: (values: Bag) => ReactNode
+  sheetId?: string
+  formulaStart?: string
 }) {
   const { t } = useLang()
   const [values, setValues] = useState<Bag>(initial)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
+  const [chosen, setChosen] = useState<string | null>(null)
 
   function set(id: string, value: string) {
     setValues((current) => ({ ...current, [id]: value }))
+    if (id === "system" || id === "sys") setChosen(null)
   }
 
   function onSubmit(event: FormEvent) {
@@ -139,11 +157,12 @@ export function GenericForm({
       setOutcome(invalid(ready.message, ""))
       return
     }
-    setOutcome(run(ready.values))
+    setOutcome(run(ready.values, chosen))
   }
 
   return (
     <form onSubmit={onSubmit}>
+      {sheetId ? <FormulaToggle sheetId={sheetId} start={formulaStart} values={values} chosen={chosen} onChoose={setChosen} /> : null}
       {fields.map((field) => {
         if (field.when && !field.when(values)) return null
         if (field.kind === "seg") {

@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react"
-import type { FlowNode, FormulaBook, FormulaPage } from "../data/screenFormulas"
+import { formulaReady } from "../calc/sheetEval"
+import type { FlowNode } from "../data/screenFormulas"
+import { sheetBook, type SheetBook, type SheetFormula, type SheetGroup } from "../data/sheetFormulas"
 import { useLang } from "../i18n/Lang"
+import { FormulaMath } from "./FormulaMath"
 
 const FLOW_W = 340
 const MAIN_X = 214
@@ -28,7 +31,7 @@ function Lines({ x, y, lines, fill, size = 10 }: { x: number; y: number; lines: 
   const step = size + 1
   const start = y - ((lines.length - 1) * step) / 2
   return (
-    <text x={x} y={start} textAnchor="middle" fill={fill} fontSize={size} fontWeight="700">
+    <text x={x} y={start} textAnchor="middle" fill={fill} fontSize={size} fontWeight="600">
       {lines.map((line, index) => (
         <tspan key={line + index} x={x} dy={index === 0 ? 0 : step}>
           {line}
@@ -98,7 +101,7 @@ function Flow({ nodes }: { nodes: FlowNode[] }) {
                   strokeWidth="1.6"
                   markerEnd="url(#fx-arrow)"
                 />
-                <text x={(MAIN_X - DIA_W + SIDE_X + SIDE_W / 2) / 2} y={part.mid - 5} textAnchor="middle" fill="#f0b429" fontSize="10" fontWeight="800">
+                <text x={(MAIN_X - DIA_W + SIDE_X + SIDE_W / 2) / 2} y={part.mid - 5} textAnchor="middle" fill="#f0b429" fontSize="10" fontWeight="600">
                   NO
                 </text>
                 <rect x={SIDE_X - SIDE_W / 2} y={part.mid - 18} width={SIDE_W} height="36" rx="3" fill="#141b24" stroke="#f0b429" strokeWidth="1.6" />
@@ -110,7 +113,7 @@ function Flow({ nodes }: { nodes: FlowNode[] }) {
                   strokeWidth="1.6"
                   markerEnd="url(#fx-arrow-back)"
                 />
-                <text x={SIDE_X + 8} y={part.top - 20} fill="#f0b429" fontSize="9" fontWeight="700">
+                <text x={SIDE_X + 8} y={part.top - 20} fill="#f0b429" fontSize="9" fontWeight="600">
                   vuelve
                 </text>
               </>
@@ -119,7 +122,7 @@ function Flow({ nodes }: { nodes: FlowNode[] }) {
               <>
                 <Arrow x1={MAIN_X} y1={part.top + part.h} x2={MAIN_X} y2={next.top - 1} />
                 {node.kind === "ask" ? (
-                  <text x={MAIN_X + 8} y={part.top + part.h + 13} fill="#2fbf71" fontSize="10" fontWeight="800">
+                  <text x={MAIN_X + 8} y={part.top + part.h + 13} fill="#2fbf71" fontSize="10" fontWeight="600">
                     SÍ
                   </text>
                 ) : null}
@@ -132,37 +135,95 @@ function Flow({ nodes }: { nodes: FlowNode[] }) {
   )
 }
 
-function Page({ page }: { page: FormulaPage }) {
+function readyOf(formula: SheetFormula, values: Record<string, string>): boolean {
+  const system = values.system || values.sys
+  if (formula.system && system && formula.system !== system) return false
+  if (formula.needs) {
+    return formula.needs.every((id) => {
+      const raw = values[id]
+      return raw != null && raw.trim() !== ""
+    })
+  }
+  if (formula.rel !== "=") {
+    return Object.values(values).some((value) => value.trim() !== "")
+  }
+  return formulaReady(formula.text, values)
+}
+
+function GroupBody({
+  group,
+  values,
+  chosen,
+  onChoose,
+}: {
+  group: SheetGroup
+  values: Record<string, string>
+  chosen: string | null
+  onChoose?: (id: string) => void
+}) {
   const { t } = useLang()
   return (
     <>
-      {page.flow ? <Flow nodes={page.flow} /> : null}
-      <div className="fx-cards">
-        {page.cards.map((card) => (
-          <p key={card} className="fx-card">
-            {t(card)}
-          </p>
-        ))}
-      </div>
-      {page.legend.length > 0 ? (
+      {group.flow ? <Flow nodes={group.flow} /> : null}
+      <h3 className="fx-group">{t(group.label)}</h3>
+      <p className="fx-note">{t("Las fórmulas destacadas se pueden usar con los datos introducidos.")}</p>
+      {group.formulas.map((formula) => {
+        const ready = readyOf(formula, values)
+        const active = ready && chosen === formula.id
+        return (
+          <button
+            key={formula.id}
+            type="button"
+            className={`fx-formula${ready ? " is-ready" : ""}${active ? " is-chosen" : ""}`}
+            disabled={!ready || !onChoose}
+            aria-label={formula.text}
+            onClick={() => onChoose?.(formula.id)}
+          >
+            <FormulaMath math={formula.math} lhs={formula.lhs} rel={formula.rel} label={formula.text} />
+          </button>
+        )
+      })}
+      {group.legend && group.legend.length > 0 ? (
         <ul className="fx-legend">
-          {page.legend.map((item) => (
+          {group.legend.map((item) => (
             <li key={item.symbol}>
               <strong>{item.symbol}</strong> {t(item.text)}
             </li>
           ))}
         </ul>
       ) : null}
-      {page.note ? <p className="fx-note">{t(page.note)}</p> : null}
+      {group.notes?.map((note) => (
+        <p key={note} className="fx-note">
+          {t(note)}
+        </p>
+      ))}
     </>
   )
 }
 
-export function FormulaSheet({ book, start, onClose }: { book: FormulaBook; start?: string; onClose: () => void }) {
+export function FormulaSheet({
+  sheetId,
+  book,
+  start,
+  values,
+  chosen,
+  onChoose,
+  onClose,
+}: {
+  sheetId?: string
+  book?: SheetBook
+  start?: string
+  values?: Record<string, string>
+  chosen?: string | null
+  onChoose?: (id: string) => void
+  onClose: () => void
+}) {
   const { t } = useLang()
-  const first = start && book.pages[start] ? start : (book.tabs?.[0]?.id ?? "main")
+  const view = book ?? (sheetId ? sheetBook(sheetId) : null)
+  const system = values?.system || values?.sys
+  const first = start && view?.groups.some((group) => group.id === start) ? start : system && view?.groups.some((group) => group.id === system) ? system : (view?.tabs?.[0]?.id ?? view?.groups[0]?.id ?? "main")
   const [tab, setTab] = useState(first)
-  const page = book.pages[tab] ?? book.pages.main
+  const group = view?.groups.find((item) => item.id === tab) ?? view?.groups[0]
 
   useEffect(() => {
     const prev = document.body.style.overflow
@@ -172,24 +233,36 @@ export function FormulaSheet({ book, start, onClose }: { book: FormulaBook; star
     }
   }, [])
 
-  if (!page) return null
+  if (!view || !group) return null
 
   return (
     <div className="fx-screen" role="dialog" aria-modal="true" aria-label={t("Fórmulas")}>
       <header className="fx-head">
         <h2>{t("Fórmulas")}</h2>
       </header>
-      {book.tabs ? (
-        <div className="std-tabs" role="tablist" aria-label={t("Norma")}>
-          {book.tabs.map((item) => (
+      {view.tabs ? (
+        <div className="std-tabs fx-type-tabs" role="tablist" aria-label={t("Fórmulas")}>
+          {view.tabs.map((item) => (
             <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} onClick={() => setTab(item.id)}>
-              {item.label}
+              {t(item.short)}
             </button>
           ))}
         </div>
       ) : null}
-      <div className="fx-body">
-        <Page page={page} />
+      <div className="fx-body fx-current-body">
+        <GroupBody
+          group={group}
+          values={values ?? {}}
+          chosen={chosen ?? null}
+          onChoose={
+            onChoose
+              ? (id) => {
+                  onChoose(id)
+                  onClose()
+                }
+              : undefined
+          }
+        />
       </div>
       <button type="button" className="fx-ok" onClick={onClose}>
         {t("Aceptar")}
