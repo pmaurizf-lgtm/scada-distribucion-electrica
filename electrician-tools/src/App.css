@@ -1,3 +1,27 @@
+@font-face {
+  font-family: "Source Sans 3";
+  src: url("../fonts/SourceSans3-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Source Sans 3";
+  src: url("../fonts/SourceSans3-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Source Sans 3";
+  src: url("../fonts/SourceSans3-Semibold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
   --bg: #07090c;
@@ -13,10 +37,13 @@
   --paper: #10161e;
   --danger: #ff8d84;
   --ok: #2fbf71;
-  font-family: "Segoe UI", "Avenir Next", "Helvetica Neue", sans-serif;
+  font-family: "Source Sans 3", "Segoe UI", "Helvetica Neue", sans-serif;
   font-size: 16px;
-  line-height: 1.4;
+  font-weight: 400;
+  line-height: 1.45;
 }
+
+h1, h2, h3, strong, b { font-weight: 600; }
 
 * { box-sizing: border-box; }
 
@@ -63,7 +90,7 @@ button { cursor: pointer; }
   text-transform: uppercase;
   font-size: 0.75rem;
   color: var(--green);
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .top-row {
@@ -81,7 +108,7 @@ button { cursor: pointer; }
   align-items: center;
   gap: 6px;
   color: var(--muted);
-  font-weight: 800;
+  font-weight: 600;
   flex: 0 0 auto;
 }
 
@@ -92,7 +119,7 @@ button { cursor: pointer; }
   border-radius: 999px;
   background: transparent;
   color: var(--muted);
-  font-weight: 800;
+  font-weight: 600;
   padding: 0 8px;
 }
 
@@ -144,7 +171,7 @@ button { cursor: pointer; }
   color: var(--ink);
   border-color: var(--line);
   padding: 0 14px;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .fav {
@@ -167,7 +194,7 @@ button { cursor: pointer; }
 
 .field label, .seg-label {
   display: block;
-  font-weight: 700;
+  font-weight: 500;
   margin: 0 0 6px;
   color: var(--ink);
 }
@@ -208,7 +235,7 @@ button { cursor: pointer; }
   padding: 0 8px;
   background: var(--card-2);
   color: var(--blue);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .unit-pick {
@@ -245,7 +272,7 @@ button { cursor: pointer; }
   min-height: 44px;
   border-radius: 12px;
   padding: 8px 10px;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .seg button { flex: 1 1 30%; }
@@ -273,7 +300,7 @@ button { cursor: pointer; }
   border-radius: 12px;
   padding: 10px 12px;
   margin: 8px 0 12px;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .formula span {
@@ -289,7 +316,7 @@ button { cursor: pointer; }
   border-radius: 14px;
   padding: 12px 14px;
   margin: 8px 0 12px;
-  font-weight: 650;
+  font-weight: 500;
 }
 
 .banner.miss { background: #2a2414; color: #f0d48a; }
@@ -308,7 +335,7 @@ button { cursor: pointer; }
   margin: 0 0 8px;
   color: var(--green);
   font-size: 0.75rem;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -320,7 +347,7 @@ button { cursor: pointer; }
   color: #d8ffe9;
   border-radius: 999px;
   padding: 4px 10px;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .primary-line, .secondary-line { margin: 0 0 12px; }
@@ -336,6 +363,7 @@ button { cursor: pointer; }
   color: var(--blue);
   font-size: 2rem;
   line-height: 1.15;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -345,15 +373,16 @@ button { cursor: pointer; }
   display: block;
   color: var(--blue);
   font-size: 1.15rem;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
 .table-wrap { margin: 0 0 16px; overflow-x: auto; }
-.table-caption { margin: 0 0 8px; color: var(--muted); font-weight: 700; }
+.table-caption { margin: 0 0 8px; color: var(--muted); font-weight: 500; }
 .table-wrap table { width: 100%; border-collapse: collapse; background: var(--card); }
 .table-wrap th, .table-wrap td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; font-size: 0.92rem; }
-.table-wrap th { color: var(--muted); font-weight: 700; }
+.table-wrap th { color: var(--muted); font-weight: 500; }
 
 .wave {
   margin: 0 0 16px;
@@ -366,7 +395,7 @@ button { cursor: pointer; }
   margin: 0 0 8px;
   color: var(--green);
   font-size: 0.75rem;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -382,8 +411,8 @@ button { cursor: pointer; }
   margin: 6px 0 0;
   font-size: 0.92rem;
 }
-.wave-u-key { color: var(--blue); font-weight: 700; }
-.wave-i-key { color: var(--amber); font-weight: 700; }
+.wave-u-key { color: var(--blue); font-weight: 500; }
+.wave-i-key { color: var(--amber); font-weight: 500; }
 .wave-note { margin: 6px 0 0; color: var(--muted); font-size: 0.85rem; }
 
 .warns, .notes { margin: 0 0 12px; padding-left: 18px; }
@@ -426,14 +455,14 @@ button { cursor: pointer; }
 .tool-kicker {
   color: var(--muted);
   font-size: 0.72rem;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .tool-title {
   font-size: 0.92rem;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.25;
 }
 
@@ -444,7 +473,7 @@ button { cursor: pointer; }
 
 .ghost, .add {
   padding: 0 14px;
-  font-weight: 700;
+  font-weight: 500;
   background: var(--card);
 }
 
@@ -467,7 +496,7 @@ button { cursor: pointer; }
   border: 1.5px solid var(--line);
   background: var(--card);
   color: var(--ink);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .std-tabs button[aria-selected="true"] {
@@ -483,7 +512,7 @@ button { cursor: pointer; }
   min-height: 56px;
   margin: 0 0 10px;
   padding: 10px 12px;
-  font-weight: 700;
+  font-weight: 500;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -504,8 +533,7 @@ button { cursor: pointer; }
   border: 1.5px solid var(--line);
   background: var(--card);
   color: var(--blue);
-  font-weight: 900;
-  font-family: ui-monospace, monospace;
+  font-weight: 600;
 }
 
 .fx-screen {
@@ -547,7 +575,7 @@ button { cursor: pointer; }
   border: 1px solid var(--line);
   padding: 12px 14px;
   text-align: center;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .fx-cards { display: grid; gap: 10px; }
@@ -563,12 +591,12 @@ button { cursor: pointer; }
   padding: 0;
   list-style: none;
   color: var(--blue);
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .fx-legend li { margin: 0 0 6px; }
 
-.fx-legend strong { font-weight: 900; }
+.fx-legend strong { font-weight: 600; }
 
 .fx-note { color: var(--muted); font-size: 0.92rem; }
 
@@ -594,7 +622,7 @@ button { cursor: pointer; }
   color: var(--muted);
   text-align: center;
   font-size: 1.55rem;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.15;
 }
 
@@ -645,7 +673,7 @@ button { cursor: pointer; }
   display: inline-flex;
   margin-top: 6px;
   font-size: 1.25rem;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
   color: var(--ink);
@@ -699,7 +727,7 @@ button { cursor: pointer; }
   background: var(--green);
   color: #062214;
   font-size: 1.15rem;
-  font-weight: 900;
+  font-weight: 600;
 }
 
 .calc-go {
@@ -710,7 +738,7 @@ button { cursor: pointer; }
   background: var(--green);
   color: #062214;
   font-size: 1.25rem;
-  font-weight: 900;
+  font-weight: 600;
   margin: 8px 0 16px;
 }
 
@@ -741,7 +769,7 @@ button { cursor: pointer; }
   background: transparent;
   color: #b7c6d4;
   font-size: 0.72rem;
-  font-weight: 800;
+  font-weight: 600;
   padding: 0 6px;
   white-space: nowrap;
 }
