@@ -797,7 +797,8 @@ function runCurrent(v: Bag): Outcome {
   if (pair === "uz" && (parseNum(v.u) == null || parseNum(v.z) == null)) return miss("I")
   if (pair === "pr" && (parseNum(v.p) == null || parseNum(v.r) == null)) return miss("I")
   if (pair === "pz" && (parseNum(v.p) == null || parseNum(v.z) == null || cos == null)) return miss("I")
-  return currentFrom({ system: systemOf(v.system), pair, voltage, powerW: power, resistance: res, impedance: z, cosPhi: cos ?? 1 })
+  const lead = v.mode === "lead" || v.mode === "fixed" ? v.mode : "lag"
+  return currentFrom({ system: systemOf(v.system), pair, voltage, powerW: power, resistance: res, impedance: z, cosPhi: cos ?? 1, lead })
 }
 
 export function CurrentScreen() {

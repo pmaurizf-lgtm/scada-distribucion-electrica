@@ -355,6 +355,37 @@ button { cursor: pointer; }
 .table-wrap th, .table-wrap td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; font-size: 0.92rem; }
 .table-wrap th { color: var(--muted); font-weight: 700; }
 
+.wave {
+  margin: 0 0 16px;
+  padding: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.wave figcaption {
+  margin: 0 0 8px;
+  color: var(--green);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.wave svg { display: block; width: 100%; height: auto; }
+.wave-axis { stroke: var(--line); stroke-width: 1; }
+.wave-u { fill: none; stroke: var(--blue); stroke-width: 2; }
+.wave-i { fill: none; stroke: var(--amber); stroke-width: 2; }
+.wave-label { fill: var(--muted); font-size: 11px; }
+.wave-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 6px 0 0;
+  font-size: 0.92rem;
+}
+.wave-u-key { color: var(--blue); font-weight: 700; }
+.wave-i-key { color: var(--amber); font-weight: 700; }
+.wave-note { margin: 6px 0 0; color: var(--muted); font-size: 0.85rem; }
+
 .warns, .notes { margin: 0 0 12px; padding-left: 18px; }
 .warns { color: #f0d48a; }
 

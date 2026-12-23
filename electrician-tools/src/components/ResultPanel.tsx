@@ -1,6 +1,7 @@
 import { formatQty } from "../calc/format"
 import type { Outcome } from "../calc/outcome"
 import { useLang } from "../i18n/Lang"
+import { WaveChart } from "./WaveChart"
 
 export function Formula({ text }: { text: string }) {
   const { t } = useLang()
@@ -67,6 +68,7 @@ export function OutcomeBody({ outcome }: { outcome: Outcome }) {
           ))}
         </ul>
       ) : null}
+      {outcome.status === "ok" && outcome.wave ? <WaveChart wave={outcome.wave} /> : null}
     </>
   )
 }

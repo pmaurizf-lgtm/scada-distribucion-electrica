@@ -316,6 +316,28 @@ export const EN: Record<string, string> = {
   Potencia: "Power",
   Resistencia: "Resistance",
   Corriente: "Current",
+  "Corriente compleja": "Complex current",
+  "Corriente polar": "Polar current",
+  "Tensión e intensidad": "Voltage and current",
+  "Tensión de fase": "Phase voltage",
+  pico: "peak",
+  "Un periodo": "One cycle",
+  Desfase: "Phase shift",
+  "En continua la corriente es real: la parte imaginaria es cero.": "In DC the current is real: the imaginary part is zero.",
+  "La impedancia no da el ángulo. La forma compleja y el desfase no quedan determinados.":
+    "The impedance does not give the angle. The complex form and the phase shift are not determined.",
+  "Valor fijo no indica adelanto o atraso. El signo del ángulo no queda determinado.":
+    "A fixed value does not say lead or lag. The sign of the angle is not determined.",
+  "La tensión se toma como referencia, ángulo 0. En atraso la corriente va detrás; en adelanto, delante.":
+    "Voltage is the reference, angle 0. With lag the current follows; with lead it comes first.",
+  "La gráfica usa la tensión de fase, U / √3, y la corriente de línea.":
+    "The graph uses the phase voltage, U / √3, and the line current.",
+  "La tensión de la gráfica sale de la misma corriente y de R o Z.":
+    "The graph voltage comes from the same current and from R or Z.",
+  "La gráfica recorre un periodo. El pico es el valor eficaz por √2. No hace falta la frecuencia para ver el desfase.":
+    "The graph covers one cycle. The peak is the RMS value times √2. Frequency is not needed to show the phase shift.",
+  "Valor fijo no indica el sentido del desfase. La gráfica muestra solo la tensión.":
+    "A fixed value does not give the direction of the phase shift. The graph shows voltage only.",
   Atraso: "Lag",
   Adelanto: "Lead",
   "Valor fijo": "Fixed value",

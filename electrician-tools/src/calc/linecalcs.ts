@@ -1,7 +1,17 @@
+import {
+  complexCurrentText,
+  currentAngleDeg,
+  leadOf,
+  phaseVoltage,
+  polarCurrentText,
+  waveSense,
+  type LeadMode,
+} from "./currentWave"
 import { copperClass5Resistance20, resistanceAtTemp } from "./iec60228"
 import { gammaAt, MATERIALS, type Metal } from "./materials"
-import { done, invalid, missing, type Outcome } from "./outcome"
-import { sinFromCos } from "./take"
+import { done, invalid, missing, withWave, type Outcome } from "./outcome"
+import { formatQty } from "./format"
+import { phiDeg, sinFromCos } from "./take"
 
 export type SystemId = "1" | "2" | "3" | "dc"
 
@@ -94,6 +104,60 @@ export function impedance(input: { system: SystemId; voltage: number; current: n
   return done(formula, [{ label: "Impedancia", value: z, unit: "Ω", primary: true }], { notes })
 }
 
+function shownCurrent(outcome: Outcome, wave: {
+  system: SystemId
+  voltage: number
+  cosPhi: number
+  angleKnown: boolean
+  mode: LeadMode
+  derivedVoltage: boolean
+}): Outcome {
+  if (outcome.status !== "ok") return outcome
+  const current = outcome.lines.find((line) => line.label === "Corriente")?.value
+  if (current == null) return outcome
+  const sense = waveSense(wave.system, wave.angleKnown, wave.mode)
+  const cos = cosOf(wave.system, wave.cosPhi)
+  const angle = wave.angleKnown ? currentAngleDeg(cos, sense) : null
+  const notes = [...outcome.notes]
+  const lines = [...outcome.lines]
+  if (wave.angleKnown || sense === "fixed") {
+    lines.push(
+      { label: "Corriente compleja", value: current, unit: "A", text: complexCurrentText(current, cos, sense) },
+      { label: "Corriente polar", value: current, unit: "A", text: polarCurrentText(current, cos, sense) },
+    )
+    if (angle != null) {
+      const sign = angle < 0 ? "−" : ""
+      lines.push({ label: "Ángulo φ", value: angle, unit: "°", text: `${sign}${formatQty(Math.abs(angle))}°` })
+    }
+    else lines.push({ label: "Ángulo φ", value: phiDeg(cos), unit: "°", text: `±${formatQty(phiDeg(cos))}°` })
+  }
+  if (wave.system === "dc") {
+    notes.push("En continua la corriente es real: la parte imaginaria es cero.")
+  } else if (!wave.angleKnown) {
+    notes.push("La impedancia no da el ángulo. La forma compleja y el desfase no quedan determinados.")
+  } else if (sense === "fixed") {
+    notes.push("Valor fijo no indica adelanto o atraso. El signo del ángulo no queda determinado.")
+  } else {
+    notes.push("La tensión se toma como referencia, ángulo 0. En atraso la corriente va detrás; en adelanto, delante.")
+  }
+  if (wave.system === "3") notes.push("La gráfica usa la tensión de fase, U / √3, y la corriente de línea.")
+  if (wave.derivedVoltage) notes.push("La tensión de la gráfica sale de la misma corriente y de R o Z.")
+  if (wave.angleKnown || sense === "fixed") {
+    notes.push("La gráfica recorre un periodo. El pico es el valor eficaz por √2. No hace falta la frecuencia para ver el desfase.")
+  }
+  return withWave(
+    { ...outcome, lines, notes },
+    {
+      kind: wave.system === "dc" ? "dc" : "ac",
+      voltageRms: phaseVoltage(wave.system, wave.voltage),
+      currentRms: current,
+      voltageName: wave.system === "3" ? "Tensión de fase" : "Tensión",
+      angleDeg: angle,
+      sense: wave.angleKnown || sense === "fixed" ? sense : "none",
+    },
+  )
+}
+
 export function currentFrom(input: {
   system: SystemId
   pair: "up" | "ur" | "pr" | "uz" | "pz"
@@ -102,27 +166,56 @@ export function currentFrom(input: {
   resistance: number
   impedance?: number
   cosPhi: number
+  lead?: LeadMode
 }): Outcome {
+  const mode = leadOf(input.lead)
   if (input.pair === "ur") {
     const formula = input.system === "3" ? "I = (U · cos φ) / (√3 · R)" : input.system === "dc" ? "I = U / R" : "I = (U · cos φ) / R"
     if (!(input.voltage > 0) || !(input.resistance > 0)) return invalid("Tensión y resistencia tienen que ser mayores que cero.", formula)
     const bad = checkCos(input.system, input.cosPhi, formula)
     if (bad) return bad
     const i = (input.voltage * cosOf(input.system, input.cosPhi)) / (kPower(input.system) * input.resistance)
-    return done(formula, [{ label: "Corriente", value: i, unit: "A", primary: true }])
+    return shownCurrent(done(formula, [{ label: "Corriente", value: i, unit: "A", primary: true }]), {
+      system: input.system,
+      voltage: input.voltage,
+      cosPhi: input.cosPhi,
+      angleKnown: true,
+      mode,
+      derivedVoltage: false,
+    })
   }
   if (input.pair === "uz") {
     const formula = input.system === "3" ? "I = U / (√3 · Z)" : "I = U / Z"
     const z = input.impedance ?? 0
     if (!(input.voltage > 0) || !(z > 0)) return invalid("Tensión e impedancia tienen que ser mayores que cero.", formula)
-    return done(formula, [{ label: "Corriente", value: input.voltage / (kPower(input.system) * z), unit: "A", primary: true }])
+    const i = input.voltage / (kPower(input.system) * z)
+    return shownCurrent(done(formula, [{ label: "Corriente", value: i, unit: "A", primary: true }]), {
+      system: input.system,
+      voltage: input.voltage,
+      cosPhi: 1,
+      angleKnown: input.system === "dc",
+      mode,
+      derivedVoltage: false,
+    })
   }
   if (input.pair === "pr") {
     const formula = "I = √(P / R)"
     if (!(input.powerW > 0) || !(input.resistance > 0)) return invalid("Potencia y resistencia tienen que ser mayores que cero.", formula)
-    return done(formula, [{ label: "Corriente", value: Math.sqrt(input.powerW / input.resistance), unit: "A", primary: true }], {
-      notes: ["Carga resistiva: P = I² · R."],
-    })
+    const i = Math.sqrt(input.powerW / input.resistance)
+    const voltage = i * input.resistance * kPower(input.system)
+    return shownCurrent(
+      done(formula, [{ label: "Corriente", value: i, unit: "A", primary: true }], {
+        notes: ["Carga resistiva: P = I² · R."],
+      }),
+      {
+        system: input.system,
+        voltage,
+        cosPhi: 1,
+        angleKnown: true,
+        mode: "lag",
+        derivedVoltage: true,
+      },
+    )
   }
   if (input.pair === "pz") {
     const formula = input.system === "3" ? "I = √(P / (√3 · Z · cos φ))" : "I = √(P / (Z · cos φ))"
@@ -131,16 +224,34 @@ export function currentFrom(input: {
     if (bad) return bad
     if (!(input.powerW > 0) || !(z > 0)) return invalid("Potencia e impedancia tienen que ser mayores que cero.", formula)
     const i = Math.sqrt(input.powerW / (kPower(input.system) * z * cosOf(input.system, input.cosPhi)))
-    return done(formula, [{ label: "Corriente", value: i, unit: "A", primary: true }])
+    const voltage = i * z * kPower(input.system)
+    return shownCurrent(done(formula, [{ label: "Corriente", value: i, unit: "A", primary: true }]), {
+      system: input.system,
+      voltage,
+      cosPhi: input.cosPhi,
+      angleKnown: true,
+      mode,
+      derivedVoltage: true,
+    })
   }
   const formula = input.system === "3" ? "I = P / (√3 · U · cos φ)" : "I = P / (U · cos φ)"
   const bad = checkU(input.voltage, formula) ?? checkCos(input.system, input.cosPhi, formula)
   if (bad) return bad
   if (!(input.powerW > 0)) return invalid("La potencia tiene que ser mayor que cero.", formula)
   const i = input.powerW / (kPower(input.system) * input.voltage * cosOf(input.system, input.cosPhi))
-  return done(formula, [{ label: "Corriente", value: i, unit: "A", primary: true }], {
-    notes: ["Adelanto o atraso no cambian el módulo de I."],
-  })
+  return shownCurrent(
+    done(formula, [{ label: "Corriente", value: i, unit: "A", primary: true }], {
+      notes: ["Adelanto o atraso no cambian el módulo de I."],
+    }),
+    {
+      system: input.system,
+      voltage: input.voltage,
+      cosPhi: input.cosPhi,
+      angleKnown: true,
+      mode,
+      derivedVoltage: false,
+    },
+  )
 }
 
 export function voltageFrom(input: {

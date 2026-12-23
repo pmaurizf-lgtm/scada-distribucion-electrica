@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { groupingFactor, insulatedCapacity, mineralCapacity, sizeCable, tableCurrent, temperatureFactor, coordinateCable } from "../src/calc/iec60364"
 import { coordinateCei, insulatedCei, mineralCei } from "../src/calc/cei"
-import { activePower, apparentPower, impedance, maxLengthIsc, powerFactor, resistance, voltageDrop } from "../src/calc/linecalcs"
+import { activePower, apparentPower, currentFrom, impedance, maxLengthIsc, powerFactor, resistance, voltageDrop } from "../src/calc/linecalcs"
 import { bareCec, bareNec, coordinateRaceway, insulatedNa, sizeRaceway } from "../src/calc/northAmerica"
 import { iecProtectiveSection } from "../src/calc/coordResults"
 import { gammaAt } from "../src/calc/materials"
@@ -11,6 +11,54 @@ function line(outcome: { lines: { label: string; unit: string; value: number }[]
   expect(found, `${label} ${unit}`).toBeTruthy()
   return found!.value
 }
+
+describe("corriente compleja", () => {
+  it("monofásica 230 V, 2000 W, 0,9 en atraso", () => {
+    const current = 2000 / (230 * 0.9)
+    const out = currentFrom({
+      system: "1",
+      pair: "up",
+      voltage: 230,
+      powerW: 2000,
+      resistance: 0,
+      cosPhi: 0.9,
+      lead: "lag",
+    })
+    const phi = (Math.acos(0.9) * 180) / Math.PI
+    expect(out.status).toBe("ok")
+    expect(line(out, "Corriente", "A")).toBeCloseTo(current, 6)
+    expect(out.lines.find((item) => item.label === "Corriente compleja")?.text).toBe("8,696 − j 4,211 A")
+    expect(out.lines.find((item) => item.label === "Corriente polar")?.text).toBe("9,662 ∠ −25,842° A")
+    expect(out.wave?.angleDeg).toBeCloseTo(-phi, 6)
+    expect(out.wave?.voltageRms).toBe(230)
+  })
+
+  it("trifásica 400 V, 2000 W, 0,9 en atraso usa la tensión de fase", () => {
+    const current = 2000 / (Math.sqrt(3) * 400 * 0.9)
+    const out = currentFrom({
+      system: "3",
+      pair: "up",
+      voltage: 400,
+      powerW: 2000,
+      resistance: 0,
+      cosPhi: 0.9,
+      lead: "lag",
+    })
+    expect(out.status).toBe("ok")
+    expect(line(out, "Corriente", "A")).toBeCloseTo(current, 6)
+    expect(out.lines.find((item) => item.label === "Corriente compleja")?.text).toBe("2,887 − j 1,398 A")
+    expect(out.wave?.voltageRms).toBeCloseTo(400 / Math.sqrt(3), 6)
+    expect(out.wave?.angleDeg).toBeLessThan(0)
+  })
+
+  it("en adelanto cambia el signo y no el módulo", () => {
+    const lag = currentFrom({ system: "1", pair: "up", voltage: 230, powerW: 2000, resistance: 0, cosPhi: 0.9, lead: "lag" })
+    const lead = currentFrom({ system: "1", pair: "up", voltage: 230, powerW: 2000, resistance: 0, cosPhi: 0.9, lead: "lead" })
+    expect(line(lead, "Corriente", "A")).toBeCloseTo(line(lag, "Corriente", "A"), 8)
+    expect(lead.lines.find((item) => item.label === "Corriente compleja")?.text).toBe("8,696 + j 4,211 A")
+    expect(lead.wave?.angleDeg).toBeGreaterThan(0)
+  })
+})
 
 describe("caída de tensión", () => {
   it("cobre 0,5 mm², 100 W, 10 m, 70 °C usa la resistencia de clase 5", () => {

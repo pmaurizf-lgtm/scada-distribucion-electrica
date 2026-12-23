@@ -6,6 +6,15 @@ export type Line = {
   text?: string
 }
 
+export type CurrentWave = {
+  kind: "dc" | "ac"
+  voltageRms: number
+  currentRms: number
+  voltageName: string
+  angleDeg: number | null
+  sense: "lag" | "lead" | "fixed" | "none"
+}
+
 export type Outcome = {
   status: "missing" | "invalid" | "ok"
   message: string
@@ -14,15 +23,22 @@ export type Outcome = {
   notes: string[]
   badges: string[]
   lines: Line[]
+  wave?: CurrentWave
 }
 
 export function missing(message: string, formula: string): Outcome {
   return { status: "missing", message, formula, warnings: [], notes: [], badges: [], lines: [] }
 }
 
+export function withWave(outcome: Outcome, wave: CurrentWave): Outcome {
+  return { ...outcome, wave }
+}
+
 export function invalid(message: string, formula: string): Outcome {
   return { status: "invalid", message, formula, warnings: [], notes: [], badges: [], lines: [] }
 }
+
+
 
 export function done(
   formula: string,
