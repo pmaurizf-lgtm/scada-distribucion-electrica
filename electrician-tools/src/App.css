@@ -23,7 +23,6 @@
 html, body, #root { min-height: 100%; }
 
 html {
-  scroll-padding-top: calc(128px + env(safe-area-inset-top));
   scroll-padding-bottom: calc(148px + env(safe-area-inset-bottom));
 }
 
@@ -109,8 +108,7 @@ button { cursor: pointer; }
 .top p:last-child { margin: 8px 0 0; color: var(--muted); }
 
 .calc-bar {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 4;
   display: flex;
   flex-direction: column;
