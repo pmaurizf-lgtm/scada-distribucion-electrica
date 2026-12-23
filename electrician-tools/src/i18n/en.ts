@@ -488,6 +488,8 @@ export const EN: Record<string, string> = {
   "Interruptor termomagnético, calibres comerciales.": "Circuit breaker, standard ratings.",
   "La corriente nominal muestra los calibres de interruptor con Ib ≤ In ≤ Iz. El formulario de dimensionamiento no pide el dispositivo.":
     "The rated current lists breaker ratings with Ib ≤ In ≤ Iz. The sizing sheet does not ask for the device.",
+  "La corriente nominal muestra los calibres con la corriente de cálculo ≤ In y el tope de ampacidad o de conductor pequeño. El formulario de dimensionamiento no pide el dispositivo.":
+    "The rated current lists ratings with the design current ≤ In and the ampacity or small-conductor cap. The sizing sheet does not ask for the device.",
   "La corriente nominal muestra todos los calibres con Ib ≤ In ≤ Iz.":
     "The rated current lists every rating with Ib ≤ In ≤ Iz.",
   "El neutro queda igual que la fase: no hay una regla citada de neutro reducido.":

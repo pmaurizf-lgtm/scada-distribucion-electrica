@@ -188,30 +188,45 @@ function corrected(row: SizeRow, kt: number, kg: number): number {
   return row.amp60 * kt * kg
 }
 
-export function sizeRaceway(job: RacewayJob): Outcome {
-  const formula =
-    job.code === "nec"
-      ? "I = P / (U · cos φ); Iz = I_tabla · kt · kg; carga de cálculo = no continua + 125 % · continua"
-      : "I = P / (U · cos φ); Iz = I_tabla · kt · kg; ampacidad ≥ máx(carga total, carga continua / 0,80)"
-  if (!(job.voltage > 0)) return invalid("La tensión tiene que ser mayor que cero.", formula)
+type RacewayPick = {
+  formula: string
+  row: SizeRow
+  parallel: number
+  izTotal: number
+  need: number
+  employment: number
+  dropV: number | null
+  dropPct: number | null
+  notes: string[]
+}
+
+function racewayFormula(job: RacewayJob): string {
+  return job.code === "nec"
+    ? "I = P / (U · cos φ); Iz = I_tabla · kt · kg; carga de cálculo = no continua + 125 % · continua"
+    : "I = P / (U · cos φ); Iz = I_tabla · kt · kg; ampacidad ≥ máx(carga total, carga continua / 0,80)"
+}
+
+function searchRaceway(job: RacewayJob): { ok: true; pick: RacewayPick } | { ok: false; outcome: Outcome } {
+  const formula = racewayFormula(job)
+  if (!(job.voltage > 0)) return { ok: false, outcome: invalid("La tensión tiene que ser mayor que cero.", formula) }
   if (job.system !== "dc" && !(job.cosPhi > 0 && job.cosPhi <= 1)) {
-    return invalid("El factor de potencia tiene que estar entre 0 y 1.", formula)
+    return { ok: false, outcome: invalid("El factor de potencia tiene que estar entre 0 y 1.", formula) }
   }
   if (job.continuousW < 0 || job.noncontinuousW < 0 || job.continuousW + job.noncontinuousW <= 0) {
-    return invalid("Indica una carga continua, una no continua, o las dos.", formula)
+    return { ok: false, outcome: invalid("Indica una carga continua, una no continua, o las dos.", formula) }
   }
-  if (!(job.maxKcmil > 0)) return invalid("El tamaño máximo tiene que ser mayor que cero.", formula)
+  if (!(job.maxKcmil > 0)) return { ok: false, outcome: invalid("El tamaño máximo tiene que ser mayor que cero.", formula) }
   const kt = tempFactor(job.code, job.ambient)
   if (kt == null) {
-    return invalid("Esa temperatura ambiente no está en la tabla de corrección cargada para esta norma.", formula)
+    return { ok: false, outcome: invalid("Esa temperatura ambiente no está en la tabla de corrección cargada para esta norma.", formula) }
   }
   if (job.count !== "lt4" && job.count !== "1-3" && job.count !== "4-6") {
-    return invalid("Ese número de conductores no está en la tabla de agrupamiento cargada.", formula)
+    return { ok: false, outcome: invalid("Ese número de conductores no está en la tabla de agrupamiento cargada.", formula) }
   }
   const baseCount = loadedOf(job.system)
   const iCont = currentOf(job.system, job.voltage, job.continuousW, job.cosPhi)
   const iNon = currentOf(job.system, job.voltage, job.noncontinuousW, job.cosPhi)
-  if (iCont == null || iNon == null) return invalid("No se puede calcular la corriente.", formula)
+  if (iCont == null || iNon == null) return { ok: false, outcome: invalid("No se puede calcular la corriente.", formula) }
   const need = requiredAmpacity(job.code, iCont, iNon, job.rating)
   const iTotal = iCont + iNon
   const dropLimit = job.lengthM != null && job.dropPct != null ? (job.voltage * job.dropPct) / 100 : null
@@ -233,18 +248,6 @@ export function sizeRaceway(job: RacewayJob): Outcome {
         dropV = dropVolts(job.system, job.lengthM, iTotal, job.cosPhi, row.mm2, parallel)
         if (dropV == null || dropV > dropLimit + 1e-6) continue
       }
-      const lines = [
-        { label: "Calibre", value: row.mm2, unit: "mm²", primary: true },
-        { label: "Corriente de la carga", value: iTotal, unit: "A" },
-        { label: "Corriente de cálculo", value: need, unit: "A" },
-        { label: "Ampacidad corregida", value: izOne, unit: "A" },
-        { label: "Ampacidad de tabla", value: row.amp60, unit: "A" },
-      ]
-      if (dropV != null) {
-        lines.push({ label: "Caída real", value: dropV, unit: "V" })
-        lines.push({ label: "Caída real", value: (dropV / job.voltage) * 100, unit: "%" })
-      }
-      if (parallel > 1) lines.push({ label: "Conductores en paralelo", value: parallel, unit: "" })
       const notes = [
         job.system === "2" ? "Bifásica: I = P / (U · cos φ). No se usa √3." : "",
         `${row.label}. Cobre, 60 °C, TW/UF. ${job.code === "nec" ? "NEC Table 310.16" : "CEC Table 2"}.`,
@@ -257,64 +260,94 @@ export function sizeRaceway(job: RacewayJob): Outcome {
       if (parallel > 1) {
         notes.push(job.code === "nec" ? "Paralelos desde 1/0 AWG, NEC 310.10(G)." : "Paralelos desde 1/0 AWG, CEC Rule 12-108.")
       }
-      return done(formula, lines, { notes: notes.filter((note) => note !== ""), badges: [row.label] })
+      return {
+        ok: true,
+        pick: {
+          formula,
+          row,
+          parallel,
+          izTotal,
+          need,
+          employment: iTotal,
+          dropV,
+          dropPct: dropV == null ? null : (dropV / job.voltage) * 100,
+          notes: notes.filter((note) => note !== ""),
+        },
+      }
     }
   }
-  return invalid(
-    "Ningún calibre de la tabla, hasta el máximo indicado, cubre la corriente de cálculo y la caída. Por debajo de 1/0 AWG no se ponen paralelos.",
-    formula,
-  )
+  return {
+    ok: false,
+    outcome: invalid(
+      "Ningún calibre de la tabla, hasta el máximo indicado, cubre la corriente de cálculo y la caída. Por debajo de 1/0 AWG no se ponen paralelos.",
+      formula,
+    ),
+  }
+}
+
+function racewayShown(job: RacewayJob, pick: RacewayPick) {
+  const ratings = job.code === "nec" ? NEC_RATINGS : CEC_RATINGS
+  const cap = SMALL_CAP[pick.row.id]
+  const ceiling = cap == null ? pick.izTotal : Math.min(pick.izTotal, cap)
+  return {
+    ratings,
+    cap,
+    ceiling,
+    shown: coordResultLines({
+      section: pick.row.mm2,
+      parallel: pick.parallel,
+      employmentA: pick.employment,
+      ratings,
+      designA: pick.need,
+      ampacityA: pick.izTotal,
+      rangeCeilingA: ceiling,
+      dropV: pick.dropV,
+      dropPct: pick.dropPct,
+      voltage: job.voltage,
+      lengthM: job.lengthM,
+      gamma: gammaAt("cu", 60),
+      system: job.system,
+      powerW: job.continuousW + job.noncontinuousW,
+      metal: "cu",
+      insulation: "pvc",
+      energy: "na",
+    }),
+  }
+}
+
+export function sizeRaceway(job: RacewayJob): Outcome {
+  const found = searchRaceway(job)
+  if (!found.ok) return found.outcome
+  const pick = found.pick
+  const { shown } = racewayShown(job, pick)
+  return done(`${pick.formula}.  P = n · I² · R`, shown.lines, {
+    notes: [
+      ...pick.notes,
+      "La corriente nominal muestra los calibres con la corriente de cálculo ≤ In y el tope de ampacidad o de conductor pequeño. El formulario de dimensionamiento no pide el dispositivo.",
+      ...shown.notes,
+    ],
+    badges: [pick.row.label],
+  })
 }
 
 export function coordinateRaceway(job: RacewayJob): Outcome {
-  const sized = sizeRaceway({ ...job, pickDevice: true })
-  if (sized.status !== "ok") return sized
-  const label = sized.badges[0]
-  const row = CU_60.find((item) => item.label === label)
-  const iz = sized.lines.find((item) => item.label === "Ampacidad corregida")?.value
-  const need = sized.lines.find((item) => item.label === "Corriente de cálculo")?.value
-  if (!row || iz == null || need == null) return invalid("No se pudo coordinar.", sized.formula)
-  const ratings = job.code === "nec" ? NEC_RATINGS : CEC_RATINGS
-  const parallel = sized.lines.find((item) => item.label === "Conductores en paralelo")?.value ?? 1
-  const ampacity = iz * parallel
-  const cap = SMALL_CAP[row.id]
-  const ceiling = cap == null ? ampacity : Math.min(ampacity, cap)
-  const device = ratings.find((rating) => rating + 1e-9 >= need && rating <= ceiling + 1e-9)
+  const found = searchRaceway({ ...job, pickDevice: true })
+  if (!found.ok) return found.outcome
+  const pick = found.pick
+  const { ratings, cap, ceiling, shown } = racewayShown(job, pick)
+  const device = ratings.find((rating) => rating + 1e-9 >= pick.need && rating <= ceiling + 1e-9)
   if (device == null) {
-    if (job.code === "cec" && need > 400) {
-      return invalid("La serie de Table 13 cargada llega a 400 A. Por encima no se elige un calibre de dispositivo.", sized.formula)
+    if (job.code === "cec" && pick.need > 400) {
+      return invalid("La serie de Table 13 cargada llega a 400 A. Por encima no se elige un calibre de dispositivo.", pick.formula)
     }
     return invalid(
       "Ningún calibre deja un dispositivo normalizado entre la corriente de cálculo y la ampacidad corregida. No se aplica el salto al calibre superior.",
-      sized.formula,
+      pick.formula,
     )
   }
-  const dropV = sized.lines.find((item) => item.label === "Caída real" && item.unit === "V")?.value ?? null
-  const dropPct = sized.lines.find((item) => item.label === "Caída real" && item.unit === "%")?.value ?? null
-  const employment = sized.lines.find((item) => item.label === "Corriente de la carga")?.value ?? need
-  const gamma = gammaAt("cu", 60)
-  const shown = coordResultLines({
-    section: row.mm2,
-    parallel,
-    employmentA: employment,
-    ratings,
-    designA: need,
-    ampacityA: ampacity,
-    rangeCeilingA: ceiling,
-    dropV,
-    dropPct,
-    voltage: job.voltage,
-    lengthM: job.lengthM,
-    gamma,
-    system: job.system,
-    powerW: job.continuousW + job.noncontinuousW,
-    metal: "cu",
-    insulation: "pvc",
-    energy: "na",
-  })
-  return done(sized.formula + "; In entre la corriente de cálculo y la ampacidad.  P = n · I² · R", shown.lines, {
+  return done(pick.formula + "; In entre la corriente de cálculo y la ampacidad.  P = n · I² · R", shown.lines, {
     notes: [
-      ...sized.notes,
+      ...pick.notes,
       job.code === "nec"
         ? "La corriente nominal sale de NEC 240.6(A). No se usa el permiso de 240.4(B) de subir al calibre siguiente."
         : "La corriente nominal sale de la serie de CEC Table 13 citada hasta 400 A. No se usa el salto de Rule 14-104 1) a).",
@@ -325,7 +358,7 @@ export function coordinateRaceway(job: RacewayJob): Outcome {
       job.rating === "100" ? "Selector al 100 % de la corriente nominal." : "Selector al 80 % de la corriente nominal.",
       ...shown.notes,
     ],
-    badges: [row.label],
+    badges: [pick.row.label],
   })
 }
 

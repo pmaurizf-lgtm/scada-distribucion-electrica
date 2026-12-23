@@ -404,8 +404,45 @@ describe("NEC, CEC y CEI con celdas citadas", () => {
       pickDevice: false,
     })
     expect(sized.status).toBe("ok")
-    expect(line(sized, "Corriente de cálculo", "A")).toBeCloseTo(15, 5)
     expect(sized.badges[0]).toBe("14 AWG")
-    expect(line(sized, "Ampacidad de tabla", "A")).toBe(15)
+    expect(line(sized, "Sección de fase", "mm²")).toBeCloseTo(2.083, 3)
+    expect(line(sized, "Corriente de empleo", "A")).toBeCloseTo(12, 5)
+    expect(line(sized, "Ampacidad", "A")).toBe(15)
+    expect(sized.lines.find((item) => item.label === "Sección del conductor de protección")?.text).toContain("No se calcula")
+    expect(sized.lines.find((item) => item.label === "Energía específica tolerable")?.text).toContain("No se calcula")
+  })
+
+  it("NEC y CEC de dimensionamiento muestran las filas de Cálculos eléctricos", () => {
+    for (const code of ["nec", "cec"] as const) {
+      const sized = sizeRaceway({
+        code,
+        system: "1",
+        voltage: 230,
+        continuousW: 0,
+        noncontinuousW: 100,
+        cosPhi: 0.9,
+        lengthM: 10,
+        dropPct: 4,
+        ambient: "26-30",
+        count: code === "nec" ? "lt4" : "1-3",
+        maxKcmil: 2000,
+        sameConduit: true,
+        rating: "80",
+        pickDevice: false,
+      })
+      expect(sized.status).toBe("ok")
+      expect(sized.badges[0]).toBe("14 AWG")
+      expect(line(sized, "Sección de fase", "mm²")).toBeCloseTo(2.083, 3)
+      expect(line(sized, "Sección de neutro", "mm²")).toBeCloseTo(2.083, 3)
+      expect(sized.lines.find((item) => item.label === "Corriente de empleo")?.text).toBe("483,092 mA")
+      expect(sized.lines.find((item) => item.label === "Corriente nominal del dispositivo de protección")?.text).toBe("15 A")
+      expect(line(sized, "Ampacidad", "A")).toBe(15)
+      expect(sized.lines.some((item) => item.label === "Caída de tensión" && item.unit === "%")).toBe(true)
+      expect(sized.lines.some((item) => item.label === "Tensión con carga")).toBe(true)
+      expect(sized.lines.some((item) => item.label === "Pérdida de potencia" && item.unit === "W")).toBe(true)
+      expect(sized.lines.find((item) => item.label === "Sección del conductor de protección")?.text).toContain("No se calcula")
+      expect(sized.lines.find((item) => item.label === "Energía específica tolerable")?.text).toContain("No se calcula")
+      expect(sized.lines.some((item) => item.label === "Calibre" || item.label === "Caída real")).toBe(false)
+    }
   })
 })
