@@ -1,14 +1,16 @@
 import { formatQty } from "../calc/format"
 import type { Outcome } from "../calc/outcome"
+import type { MathNode } from "../data/currentFormulas"
 import { useLang } from "../i18n/Lang"
+import { FormulaMath } from "./FormulaMath"
 import { WaveChart } from "./WaveChart"
 
-export function Formula({ text }: { text: string }) {
+export function Formula({ text, math }: { text: string; math?: MathNode }) {
   const { t } = useLang()
   return (
     <p className="formula">
       <span>{t("Fórmula")}</span>
-      {t(text)}
+      {math ? <FormulaMath math={math} label={text} /> : t(text)}
     </p>
   )
 }
@@ -45,11 +47,11 @@ export function ResultPanel({ outcome }: { outcome: Outcome }) {
   )
 }
 
-export function OutcomeBody({ outcome }: { outcome: Outcome }) {
+export function OutcomeBody({ outcome, math }: { outcome: Outcome; math?: MathNode }) {
   const { t } = useLang()
   return (
     <>
-      <Formula text={outcome.formula} />
+      <Formula text={outcome.formula} math={math} />
       {outcome.status !== "ok" ? (
         <Banner tone={outcome.status === "missing" ? "miss" : "bad"}>{outcome.message}</Banner>
       ) : null}

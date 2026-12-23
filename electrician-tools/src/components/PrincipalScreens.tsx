@@ -39,7 +39,7 @@ import { invalid, missing, type Outcome } from "../calc/outcome"
 import { parseFactor, parseNum } from "../calc/parse"
 import { useLang } from "../i18n/Lang"
 import { applyUnits } from "../calc/fieldUnits"
-import { formulasOf } from "../data/currentFormulas"
+import { formulaOf, formulasOf } from "../data/currentFormulas"
 import { COORD_BOOK, INSULATED_BOOK, MINERAL_BOOK, SIZING_BOOK, formulasFor } from "../data/screenFormulas"
 import { CodeTabs, FormulaToggle, GenericForm, type Bag, type Spec } from "./controls"
 import { CurrentFormulaSheet } from "./CurrentFormulaSheet"
@@ -830,13 +830,17 @@ export function CurrentScreen() {
   const { t } = useLang()
   const [values, setValues] = useState<Bag>({ system: "1", u: "", p: "", s: "", q: "", r: "", z: "", cos: "0,9", mode: "lag" })
   const [chosen, setChosen] = useState<string | null>(null)
+  const [usedFormula, setUsedFormula] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const system = systemOf(values.system)
 
   function set(id: string, value: string) {
     setValues((current) => ({ ...current, [id]: value }))
-    if (id === "system") setChosen(null)
+    if (id === "system") {
+      setChosen(null)
+      setUsedFormula(null)
+    }
   }
 
   function converted(): { ok: true; values: Bag } | { ok: false; message: string } {
@@ -851,6 +855,7 @@ export function CurrentScreen() {
   function calculate() {
     const ready = converted()
     if (!ready.ok) {
+      setUsedFormula(null)
       setOutcome(invalid(ready.message, ""))
       return
     }
@@ -858,10 +863,12 @@ export function CurrentScreen() {
     const usable = formulasOf(system).filter((formula) => formulaReady(formula, inputs, system))
     const formulaId = chosen && usable.some((formula) => formula.id === chosen) ? chosen : usable[0]?.id
     if (!formulaId) {
+      setUsedFormula(null)
       setOutcome(missing("Faltan datos para una fórmula de este tipo de corriente.", "I"))
       return
     }
     setChosen(formulaId)
+    setUsedFormula(formulaId)
     const lead = ready.values.mode === "lead" || ready.values.mode === "fixed" ? ready.values.mode : "lag"
     setOutcome(currentFromFormula({ system, formulaId, values: inputs, lead }))
   }
@@ -920,7 +927,7 @@ export function CurrentScreen() {
         <button className="calc-go" type="submit">
           {t("Calcular")}
         </button>
-        {outcome ? <OutcomeBody outcome={outcome} /> : null}
+        {outcome ? <OutcomeBody outcome={outcome} math={usedFormula ? formulaOf(system, usedFormula)?.math : undefined} /> : null}
       </form>
     </>
   )

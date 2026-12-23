@@ -3,6 +3,7 @@ import { formulaReady, type CurrentInputs } from "../calc/linecalcs"
 import { CURRENT_GROUPS, formulasOf } from "../data/currentFormulas"
 import type { SystemId } from "../calc/linecalcs"
 import { useLang } from "../i18n/Lang"
+import { FormulaMath } from "./FormulaMath"
 
 export function CurrentFormulaSheet({
   system,
@@ -41,7 +42,7 @@ export function CurrentFormulaSheet({
           </button>
         ))}
       </div>
-      <div className="fx-body">
+      <div className="fx-body fx-current-body">
         <h3 className="fx-group">{t(CURRENT_GROUPS.find((group) => group.id === tab)?.label ?? "")}</h3>
         <p className="fx-note">{t("Las fórmulas destacadas se pueden usar con los datos introducidos.")}</p>
         {formulas.map((formula) => {
@@ -53,12 +54,13 @@ export function CurrentFormulaSheet({
               type="button"
               className={`fx-formula${ready ? " is-ready" : ""}${active ? " is-chosen" : ""}`}
               disabled={!ready}
+              aria-label={formula.text}
               onClick={() => {
                 onChoose(formula.id)
                 onClose()
               }}
             >
-              {formula.text}
+              <FormulaMath math={formula.math} />
             </button>
           )
         })}

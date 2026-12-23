@@ -38,6 +38,13 @@ describe("fórmulas de corriente", () => {
     expect(formulasOf("2")).toHaveLength(11)
     expect(formulasOf("3").map((item) => item.text)).toContain("I = P / (√3 × U × cos φ)")
     expect(formulasOf("3").map((item) => item.text)).toContain("I = U / Z")
+    expect(formulasOf("3").map((item) => item.text)).toContain("I = (U × cos φ) / R")
+    expect(formulasOf("3").find((item) => item.id === "u-z")?.math).toEqual({
+      kind: "frac",
+      num: { kind: "text", value: "U" },
+      den: { kind: "text", value: "Z" },
+    })
+    expect(formulasOf("3").find((item) => item.id === "u-r")?.text).not.toContain("√3")
     const tri = currentFromFormula({
       system: "3",
       formulaId: "p-u",
