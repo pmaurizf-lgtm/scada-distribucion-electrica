@@ -486,6 +486,8 @@ export const EN: Record<string, string> = {
   "In comercial": "Standard In",
   "Fusible gG, calibres comerciales.": "gG fuse, standard ratings.",
   "Interruptor termomagnético, calibres comerciales.": "Circuit breaker, standard ratings.",
+  "La corriente nominal muestra los calibres de interruptor con Ib ≤ In ≤ Iz. El formulario de dimensionamiento no pide el dispositivo.":
+    "The rated current lists breaker ratings with Ib ≤ In ≤ Iz. The sizing sheet does not ask for the device.",
   "La corriente nominal muestra todos los calibres con Ib ≤ In ≤ Iz.":
     "The rated current lists every rating with Ib ≤ In ≤ Iz.",
   "El neutro queda igual que la fase: no hay una regla citada de neutro reducido.":

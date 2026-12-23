@@ -45,8 +45,41 @@ describe("UNE-HD 60364", () => {
       allowSmall: false,
     })
     expect(out.status).toBe("ok")
-    expect(line(out, "Sección comercial", "mm²")).toBe(4)
-    expect(line(out, "Corriente de diseño Ib", "A")).toBeCloseTo(2000 / (230 * 0.9), 4)
+    expect(line(out, "Sección de fase", "mm²")).toBe(4)
+    expect(line(out, "Corriente de empleo", "A")).toBeCloseTo(2000 / (230 * 0.9), 4)
+  })
+
+  it("dimensiona 100 W y 10 m con las filas de Cálculos eléctricos", () => {
+    const out = sizeCable({
+      system: "1",
+      voltage: 230,
+      powerW: 100,
+      cosPhi: 0.9,
+      lengthM: 10,
+      dropLimitV: 230 * 0.04,
+      method: "A1",
+      ambientC: 30,
+      metal: "cu",
+      insulation: "pvc",
+      circuits: 1,
+      maxSection: 1000,
+      parallelSameConduit: true,
+      allowSmall: false,
+    })
+    expect(out.status).toBe("ok")
+    expect(line(out, "Sección de fase", "mm²")).toBe(1.5)
+    expect(line(out, "Sección de neutro", "mm²")).toBe(1.5)
+    expect(line(out, "Sección del conductor de protección", "mm²")).toBe(1.5)
+    expect(out.lines.find((item) => item.label === "Corriente de empleo")?.text).toBe("483,092 mA")
+    expect(out.lines.find((item) => item.label === "Corriente nominal del dispositivo de protección")?.text).toBe("6 - 10 - 13 A")
+    expect(line(out, "Ampacidad", "A")).toBeCloseTo(14.5, 6)
+    expect(out.lines.find((item) => item.label === "Caída de tensión" && item.unit === "%")?.text).toBe("0,06 %")
+    expect(out.lines.find((item) => item.label === "Tensión con carga")?.text).toBe("229,861 V")
+    expect(out.lines.find((item) => item.label === "Pérdida de potencia" && item.unit === "W")?.text).toBe("0,074 W")
+    expect(out.lines.find((item) => item.label === "Pérdida de potencia" && item.unit === "%")?.text).toBe("0,074 %")
+    expect(out.lines.find((item) => item.label === "Energía específica tolerable")?.text).toBe("29756,25 A²s")
+    expect(out.notes.some((note) => note.includes("0,0239"))).toBe(true)
+    expect(out.notes.some((note) => note.includes("46,8"))).toBe(false)
   })
 
   it("coordina Ib ≤ In ≤ Iz en una línea corta", () => {

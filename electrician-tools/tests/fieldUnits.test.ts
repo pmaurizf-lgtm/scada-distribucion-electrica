@@ -114,7 +114,7 @@ describe("unidades de los campos", () => {
     const mono = sizeCable({ ...job, system: "1" })
     const bi = sizeCable({ ...job, system: "2" })
     const tri = sizeCable({ ...job, system: "3", voltage: 400 })
-    const ib = (out: typeof mono) => out.lines.find((line) => line.label === "Corriente de diseño Ib")?.value
+    const ib = (out: typeof mono) => out.lines.find((line) => line.label === "Corriente de empleo")?.value
     expect(ib(mono)).toBeCloseTo(3000 / (230 * 0.9), 6)
     expect(ib(bi)).toBeCloseTo(ib(mono)!, 6)
     expect(ib(tri)).toBeCloseTo(3000 / (Math.sqrt(3) * 400 * 0.9), 6)

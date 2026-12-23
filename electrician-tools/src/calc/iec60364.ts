@@ -617,18 +617,31 @@ export function sizeCable(job: CableJob): Outcome {
   const found = search(job, ib, SIZE_FORMULA)
   if (!found.ok) return found.outcome
   const pick = found.pick
-  const lines = [
-    { label: "Sección comercial", value: pick.section, unit: "mm²", primary: true },
-    { label: "Corriente de diseño Ib", value: pick.ib, unit: "A" },
-    { label: "Iz corregida", value: pick.izOne, unit: "A" },
-    { label: "Caída real", value: pick.dropV, unit: "V" },
-    { label: "Caída real", value: pick.dropPct, unit: "%" },
-  ]
-  if (pick.parallel > 1) {
-    lines.push({ label: "Conductores en paralelo", value: pick.parallel, unit: "", primary: true })
-    lines.push({ label: "Iz del conjunto", value: pick.izTotal, unit: "A" })
-  }
-  return done(SIZE_FORMULA, lines, { notes: commonNotes(job, pick) })
+  const shown = coordResultLines({
+    section: pick.section,
+    parallel: pick.parallel,
+    employmentA: pick.ib,
+    ratings: MCB,
+    designA: pick.ib,
+    ampacityA: pick.izTotal,
+    dropV: pick.dropV,
+    dropPct: pick.dropPct,
+    voltage: job.voltage,
+    lengthM: job.lengthM,
+    gamma: pick.gamma,
+    system: job.system,
+    powerW: job.powerW,
+    metal: job.metal,
+    insulation: job.insulation,
+    energy: "iec",
+  })
+  return done(`${SIZE_FORMULA}.  P = n · I² · R.  E = k²S²`, shown.lines, {
+    notes: [
+      ...commonNotes(job, pick),
+      "La corriente nominal muestra los calibres de interruptor con Ib ≤ In ≤ Iz. El formulario de dimensionamiento no pide el dispositivo.",
+      ...shown.notes,
+    ],
+  })
 }
 
 export function coordinateCable(job: CoordJob): Outcome {

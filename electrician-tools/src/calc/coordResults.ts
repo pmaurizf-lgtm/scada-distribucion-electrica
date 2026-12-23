@@ -126,7 +126,13 @@ export function coordResultLines(input: {
   }
   if (input.energy === "iec") {
     const k = kFactor(input.metal, input.insulation)
-    lines.push({ label: "Energía específica tolerable", value: k * k * input.section * input.section, unit: "A²s" })
+    const energy = k * k * input.section * input.section
+    lines.push({
+      label: "Energía específica tolerable",
+      value: energy,
+      unit: "A²s",
+      text: `${energy.toLocaleString("es-ES", { useGrouping: false, maximumFractionDigits: 2 })} A²s`,
+    })
     notes.push(`Energía específica tolerable = k²S², con k = ${k} de IEC 60364-4-43 y S de un conductor.`)
   } else {
     lines.push({
