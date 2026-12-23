@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { groupingFactor, insulatedCapacity, mineralCapacity, sizeCable, tableCurrent, temperatureFactor, coordinateCable } from "../src/calc/iec60364"
 import { coordinateCei, insulatedCei, mineralCei } from "../src/calc/cei"
-import { activePower, apparentPower, impedance, maxLengthIsc, powerFactor, resistance } from "../src/calc/linecalcs"
+import { activePower, apparentPower, impedance, maxLengthIsc, powerFactor, resistance, voltageDrop } from "../src/calc/linecalcs"
 import { bareCec, bareNec, coordinateRaceway, insulatedNa, sizeRaceway } from "../src/calc/northAmerica"
 import { iecProtectiveSection } from "../src/calc/coordResults"
 import { gammaAt } from "../src/calc/materials"
@@ -11,6 +11,31 @@ function line(outcome: { lines: { label: string; unit: string; value: number }[]
   expect(found, `${label} ${unit}`).toBeTruthy()
   return found!.value
 }
+
+describe("caída de tensión", () => {
+  it("cobre 0,5 mm², 100 W, 10 m, 70 °C usa la resistencia de clase 5", () => {
+    const out = voltageDrop({
+      system: "1",
+      voltage: 230,
+      powerW: 100,
+      cosPhi: 0.9,
+      section: 0.5,
+      parallel: 1,
+      lengthM: 10,
+      metal: "cu",
+      tempC: 70,
+    })
+    const current = 100 / (230 * 0.9)
+    const r70 = 39 * (1 + 0.00393 * 50)
+    const drop = (2 * current * r70 * 10 * 0.9) / 1000
+    expect(out.status).toBe("ok")
+    expect(out.lines.find((item) => item.label === "Caída de tensión" && item.unit === "mV")?.text).toBe("405,77 mV")
+    expect(out.lines.find((item) => item.label === "Caída de tensión" && item.unit === "%")?.text).toBe("0,176 %")
+    expect(out.lines.find((item) => item.label === "Tensión con carga")?.text).toBe("229,594 V")
+    expect(line(out, "Corriente", "A")).toBeCloseTo(current, 6)
+    expect(drop * 1000).toBeCloseTo(405.769565, 5)
+  })
+})
 
 describe("UNE-HD 60364", () => {
   it("toma kt y kg de las tablas publicadas", () => {

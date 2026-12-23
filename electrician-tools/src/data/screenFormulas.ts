@@ -219,9 +219,10 @@ export const MINERAL_BOOK: FormulaBook = {
 
 const FIXED: Record<string, string[]> = {
   drop: [
-    "ΔU = k × L × I × cos φ / (γ × n × S)",
+    "ΔU = k × I × L × (R × cos φ + X × sen φ)",
     "I = P / (U × cos φ) en monofásica y bifásica. En trifásica, I = P / (√3 × U × cos φ). En continua, I = P / U.",
     "k = 2 en continua, monofásica y bifásica. k = √3 en trifásica.",
+    "En cobre, R es la resistencia máxima IEC 60228 clase 5, corregida a la temperatura de funcionamiento. X = 0 si no hay reactancia citada.",
   ],
   current: [
     "Tensión / Potencia. Continua: I = P / U. Monofásica y bifásica: I = P / (U × cos φ). Trifásica: I = P / (√3 × U × cos φ).",

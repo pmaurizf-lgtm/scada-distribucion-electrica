@@ -1,4 +1,5 @@
-import { gammaAt, type Metal } from "./materials"
+import { copperClass5Resistance20, resistanceAtTemp } from "./iec60228"
+import { gammaAt, MATERIALS, type Metal } from "./materials"
 import { done, invalid, missing, type Outcome } from "./outcome"
 import { sinFromCos } from "./take"
 
@@ -167,6 +168,22 @@ function lineCurrent(system: SystemId, voltage: number, powerW: number, cosPhi: 
   return powerW / (kPower(system) * voltage * cosOf(system, cosPhi))
 }
 
+function dropText(dropV: number): { value: number; unit: string; text: string } {
+  if (Math.abs(dropV) < 1) {
+    const milli = dropV * 1000
+    return {
+      value: milli,
+      unit: "mV",
+      text: `${milli.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} mV`,
+    }
+  }
+  return {
+    value: dropV,
+    unit: "V",
+    text: `${dropV.toLocaleString("es-ES", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} V`,
+  }
+}
+
 export function voltageDrop(input: {
   system: SystemId
   voltage: number
@@ -178,27 +195,64 @@ export function voltageDrop(input: {
   metal: Metal
   tempC: number
 }): Outcome {
-  const formula = "ΔU = k · L · I · cos φ / (γ · n · S) ;  I = P / (U · cos φ)"
+  const formula = "ΔU = k · I · L · (R · cos φ + X · sen φ) ;  I = P / (U · cos φ)"
   const bad = checkU(input.voltage, formula) ?? checkCos(input.system, input.cosPhi, formula)
   if (bad) return bad
   if (!(input.powerW > 0) || !(input.section > 0) || !(input.lengthM > 0) || !Number.isInteger(input.parallel) || input.parallel < 1) {
     return invalid("Carga, calibre, paralelos y longitud tienen que ser válidos.", formula)
   }
-  const gamma = gammaAt(input.metal, input.tempC)
-  if (gamma == null) return invalid("La temperatura de funcionamiento queda fuera del modelo del conductor.", formula)
+  if (input.tempC < -50 || input.tempC > 250) {
+    return invalid("La temperatura de funcionamiento queda fuera del modelo del conductor.", formula)
+  }
   const i = lineCurrent(input.system, input.voltage, input.powerW, input.cosPhi)
   const cos = cosOf(input.system, input.cosPhi)
-  const drop = (kDrop(input.system) * input.lengthM * i * cos) / (gamma * input.parallel * input.section)
-  return done(formula, [
-    { label: "Caída de tensión", value: drop, unit: "V", primary: true },
-    { label: "Caída de tensión", value: (drop / input.voltage) * 100, unit: "%" },
-    { label: "Corriente", value: i, unit: "A" },
-  ], {
-    notes: [
-      "Caída resistiva. Unipolar y multipolar usan la misma fórmula mientras no haya reactancia.",
-      `γ a ${input.tempC} °C.`,
+  const r20 = input.metal === "cu" ? copperClass5Resistance20(input.section) : null
+  let rOhm: number
+  let resistanceNote: string
+  if (r20 != null) {
+    const rKm = resistanceAtTemp(r20, input.tempC, MATERIALS.cu.alpha)
+    if (rKm == null) return invalid("La temperatura de funcionamiento queda fuera del modelo del conductor.", formula)
+    rOhm = (rKm * input.lengthM) / 1000
+    resistanceNote = `R de cobre IEC 60228 clase 5: ${r20.toLocaleString("es-ES")} Ω/km a 20 °C, corregida a ${input.tempC} °C con α = 0,00393.`
+  } else {
+    const gamma = gammaAt(input.metal, input.tempC)
+    if (gamma == null) return invalid("La temperatura de funcionamiento queda fuera del modelo del conductor.", formula)
+    rOhm = input.lengthM / (gamma * input.section)
+    resistanceNote =
+      input.metal === "cu"
+        ? `El calibre no es una sección IEC 60228. R = L / (γ · S), con γ a ${input.tempC} °C.`
+        : `Aluminio: no hay resistencia de clase 5 citada para este cálculo. R = L / (γ · S), con γ a ${input.tempC} °C.`
+  }
+  const drop = (kDrop(input.system) * i * rOhm * cos) / input.parallel
+  const pct = (drop / input.voltage) * 100
+  const loaded = input.voltage - drop
+  const shown = dropText(drop)
+  return done(
+    formula,
+    [
+      { label: "Caída de tensión", value: shown.value, unit: shown.unit, text: shown.text, primary: true },
+      {
+        label: "Caída de tensión",
+        value: pct,
+        unit: "%",
+        text: `${pct.toLocaleString("es-ES", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} %`,
+      },
+      {
+        label: "Tensión con carga",
+        value: loaded,
+        unit: "V",
+        text: `${loaded.toLocaleString("es-ES", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} V`,
+      },
+      { label: "Corriente", value: i, unit: "A" },
     ],
-  })
+    {
+      notes: [
+        resistanceNote,
+        "X = 0: no hay una reactancia citada para este calibre y tipo de cable. Unipolar y multipolar no cambian el resultado mientras X sea cero.",
+        "Tensión con carga = tensión de alimentación − caída.",
+      ],
+    },
+  )
 }
 
 export function maxLengthDrop(input: {

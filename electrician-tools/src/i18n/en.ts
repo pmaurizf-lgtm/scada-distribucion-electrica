@@ -442,6 +442,11 @@ export const EN: Record<string, string> = {
   "Caída de tensión": "Voltage drop",
   "Caída resistiva. Unipolar y multipolar usan la misma fórmula mientras no haya reactancia.":
     "Resistive drop. Single-core and multi-core use the same formula while reactance is omitted.",
+  "X = 0: no hay una reactancia citada para este calibre y tipo de cable. Unipolar y multipolar no cambian el resultado mientras X sea cero.":
+    "X = 0: there is no cited reactance for this size and cable type. Single-core and multi-core do not change the result while X is zero.",
+  "Tensión con carga = tensión de alimentación − caída.": "Voltage under load = supply voltage − drop.",
+  "En cobre, R es la resistencia máxima IEC 60228 clase 5, corregida a la temperatura de funcionamiento. X = 0 si no hay reactancia citada.":
+    "For copper, R is the IEC 60228 class 5 maximum resistance, corrected to the operating temperature. X = 0 when no reactance is cited.",
   "Carga, calibre, paralelos y caída máxima tienen que ser válidos.": "Load, size, parallels, and maximum drop must be valid.",
   "Con estos datos la caída por metro no es positiva.": "With these inputs the drop per metre is not positive.",
   "Longitud máxima": "Maximum length",
@@ -650,6 +655,18 @@ const PATTERNS: { re: RegExp; en: (m: RegExpMatchArray) => string }[] = [
     en: (m) => `Up to ${m[1]}% drop. γ at ${m[2]} °C. Single-core and multi-core do not change this resistive formula.`,
   },
   { re: /^γ a (.+) °C\.$/, en: (m) => `γ at ${m[1]} °C.` },
+  {
+    re: /^R de cobre IEC 60228 clase 5: (.+) Ω\/km a 20 °C, corregida a (.+) °C con α = 0,00393\.$/,
+    en: (m) => `Copper R from IEC 60228 class 5: ${m[1]} Ω/km at 20 °C, corrected to ${m[2]} °C with α = 0.00393.`,
+  },
+  {
+    re: /^El calibre no es una sección IEC 60228\. R = L \/ \(γ · S\), con γ a (.+) °C\.$/,
+    en: (m) => `The size is not an IEC 60228 section. R = L / (γ · S), with γ at ${m[1]} °C.`,
+  },
+  {
+    re: /^Aluminio: no hay resistencia de clase 5 citada para este cálculo\. R = L \/ \(γ · S\), con γ a (.+) °C\.$/,
+    en: (m) => `Aluminium: no class 5 resistance is cited for this calculation. R = L / (γ · S), with γ at ${m[1]} °C.`,
+  },
   {
     re: /^Se usa la corriente de intervención inmediata indicada \((.+) A\)\.$/,
     en: (m) => `The stated instantaneous trip current is used (${m[1]} A).`,
