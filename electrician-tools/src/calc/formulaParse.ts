@@ -107,9 +107,9 @@ function tokenize(src: string): Tok[] {
       out.push({ kind: "num", value })
       continue
     }
-    if (/[A-Za-zΔθηφΩαβγλπρσωµμ%]/.test(ch) || ch === "_") {
+    if (/[A-Za-zΔθηφΩαβγλπρσωµμ%Σ]/.test(ch) || ch === "_") {
       let value = ""
-      while (i < src.length && /[A-Za-z0-9ΔθηφΩαβγλπρσωµμ%_]/.test(src[i])) {
+      while (i < src.length && /[A-Za-z0-9ΔθηφΩαβγλπρσωµμ%Σ_]/.test(src[i])) {
         value += src[i]
         i += 1
       }

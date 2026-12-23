@@ -614,7 +614,7 @@ button { cursor: pointer; }
   display: flex;
   justify-content: center;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   width: 100%;
   margin: 0 0 18px;
   padding: 10px 4px;
@@ -627,15 +627,22 @@ button { cursor: pointer; }
   line-height: 1.15;
 }
 
+.math-fit {
+  display: inline-flex;
+  justify-content: center;
+  transform-origin: center center;
+  max-width: none;
+}
+
 .math-eq,
 .math-row,
 .math-sqrt {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.28em 0.32em;
-  max-width: 100%;
+  flex-wrap: nowrap;
+  gap: 0.28em;
+  white-space: nowrap;
 }
 
 .math-text {
@@ -692,9 +699,15 @@ button { cursor: pointer; }
   padding: 0.06em 0.12em 0 0.08em;
 }
 
+.formula .math-fit {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-top: 6px;
+}
+
 .formula .math-eq {
   display: inline-flex;
-  margin-top: 6px;
   font-size: 1.25rem;
   font-weight: 600;
   letter-spacing: 0;

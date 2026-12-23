@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react"
 import type { MathNode } from "../data/currentFormulas"
 
 function Node({ node }: { node: MathNode }) {
@@ -74,11 +75,39 @@ export function FormulaMath({
   rel?: string
   label?: string
 }) {
+  const fit = useRef<HTMLSpanElement>(null)
+
+  useLayoutEffect(() => {
+    const el = fit.current
+    if (!el) return
+    const apply = () => {
+      el.style.transform = "none"
+      el.style.width = ""
+      el.style.height = ""
+      const parent = el.parentElement
+      if (!parent) return
+      const width = el.scrollWidth
+      const height = el.offsetHeight
+      const avail = parent.clientWidth
+      if (!(width > avail) || !(avail > 0)) return
+      const scale = avail / width
+      el.style.transform = `scale(${scale})`
+      el.style.width = `${width * scale}px`
+      el.style.height = `${height * scale}px`
+    }
+    apply()
+    const observer = new ResizeObserver(apply)
+    if (el.parentElement) observer.observe(el.parentElement)
+    return () => observer.disconnect()
+  }, [math, lhs, rel])
+
   return (
-    <span className="math-eq" aria-label={label}>
-      {typeof lhs === "string" ? <span className="math-text">{lhs}</span> : <Node node={lhs} />}
-      <span className="math-text">{rel}</span>
-      <Node node={math} />
+    <span className="math-fit" ref={fit}>
+      <span className="math-eq" aria-label={label}>
+        {typeof lhs === "string" ? <span className="math-text">{lhs}</span> : <Node node={lhs} />}
+        <span className="math-text">{rel}</span>
+        <Node node={math} />
+      </span>
     </span>
   )
 }

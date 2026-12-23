@@ -38,13 +38,6 @@ export type SheetBook = {
   groups: SheetGroup[]
 }
 
-const SYS = [
-  { id: "dc", label: "Continua", short: "Continua" },
-  { id: "1", label: "Alterna monofásica", short: "Monofásica" },
-  { id: "2", label: "Alterna bifásica", short: "Bifásica" },
-  { id: "3", label: "Alterna trifásica", short: "Trifásica" },
-]
-
 function formula(id: string, text: string, extra: Partial<SheetFormula> = {}): SheetFormula {
   const parsed = parseEquation(text)
   if (!parsed) throw new Error(`No se pudo leer la fórmula citada: ${text}`)
@@ -62,7 +55,7 @@ function group(id: string, label: string, short: string, lines: string[], extra:
 }
 
 function bookOf(groups: SheetGroup[]): SheetBook {
-  const tabs = groups.filter((item) => SYS.some((sys) => sys.id === item.id)).map((item) => ({ id: item.id, label: item.label, short: item.short }))
+  const tabs = groups.map((item) => ({ id: item.id, label: item.label, short: item.short }))
   return { tabs: tabs.length > 1 ? tabs : undefined, groups }
 }
 
@@ -74,23 +67,42 @@ function citedLine(card: string): string | null {
   return parseEquation(rest) ? rest : null
 }
 
+function formulasInNote(note: string): string[] {
+  const found: string[] = []
+  const pattern = /(?:Ib|I) = [^,]+/g
+  for (const match of note.match(pattern) ?? []) {
+    const text = match.trim()
+    if (parseEquation(text)) found.push(text)
+  }
+  return found
+}
+
+function proseNote(note: string): string | null {
+  let text = note
+  for (const formula of formulasInNote(note)) text = text.replace(formula, "").replace("Bifásica: ,", "").replace("Bifásica:", "")
+  text = text.replace(/\s+/g, " ").replace(/^[,.\s]+/, "").replace(/^sin √3/, "Bifásica, sin √3").trim()
+  return text || null
+}
+
 function fromBook(book: FormulaBook): SheetBook {
   const tabs = book.tabs?.map((tab) => ({ id: tab.id, label: tab.label, short: tab.label }))
   return {
     tabs,
-    groups: Object.entries(book.pages).map(([id, page]) =>
-      group(
+    groups: Object.entries(book.pages).map(([id, page]) => {
+      const extracted = page.note ? formulasInNote(page.note) : []
+      const note = page.note ? proseNote(page.note) : null
+      return group(
         id,
         book.tabs?.find((tab) => tab.id === id)?.label ?? "Fórmulas",
         book.tabs?.find((tab) => tab.id === id)?.label ?? "Fórmulas",
-        [...new Set(page.cards.map(citedLine).filter((card): card is string => card != null))],
+        [...new Set([...page.cards.map(citedLine).filter((card): card is string => card != null), ...extracted])],
         {
-          notes: [...page.cards.filter((card) => citedLine(card) == null), ...(page.note ? [page.note] : [])],
+          notes: [...page.cards.filter((card) => citedLine(card) == null), ...(note ? [note] : [])],
           legend: page.legend,
           flow: page.flow,
         },
-      ),
-    ),
+      )
+    }),
   }
 }
 
@@ -270,10 +282,10 @@ const BOOKS: Record<string, SheetBook> = {
   insulated: fromBook(INSULATED_BOOK),
   mineral: fromBook(MINERAL_BOOK),
   drop: bookOf([
-    group("dc", "Continua", "Continua", ["ΔU = 2 × I × R × L"], { notes: ["k = 2 en continua, monofásica y bifásica.", "I = P / U en continua."] }, { needs: ["u", "p", "section", "l"] }),
-    group("1", "Alterna monofásica", "Monofásica", ["ΔU = 2 × I × (R × cos φ + X × sin φ) × L"], { notes: ["I = P / (U × cos φ).", "En cobre, R es la resistencia máxima IEC 60228 clase 5, corregida a la temperatura de funcionamiento. X = 0 si no hay reactancia citada."] }, { needs: ["u", "p", "cos", "section", "l"] }),
-    group("2", "Alterna bifásica", "Bifásica", ["ΔU = 2 × I × (R × cos φ + X × sin φ) × L"], { notes: ["I = P / (U × cos φ)."] }, { needs: ["u", "p", "cos", "section", "l"] }),
-    group("3", "Alterna trifásica", "Trifásica", ["ΔU = √3 × I × (R × cos φ + X × sin φ) × L"], { notes: ["I = P / (√3 × U × cos φ).", "k = √3 en trifásica."] }, { needs: ["u", "p", "cos", "section", "l"] }),
+    group("dc", "Continua", "Continua", ["ΔU = 2 × I × R × L", "I = P / U"], { notes: ["k = 2 en continua, monofásica y bifásica."] }, { needs: ["u", "p", "section", "l"] }),
+    group("1", "Alterna monofásica", "Monofásica", ["ΔU = 2 × I × (R × cos φ + X × sin φ) × L", "I = P / (U × cos φ)"], { notes: ["En cobre, R es la resistencia máxima IEC 60228 clase 5, corregida a la temperatura de funcionamiento. X = 0 si no hay reactancia citada."] }, { needs: ["u", "p", "cos", "section", "l"] }),
+    group("2", "Alterna bifásica", "Bifásica", ["ΔU = 2 × I × (R × cos φ + X × sin φ) × L", "I = P / (U × cos φ)"], {}, { needs: ["u", "p", "cos", "section", "l"] }),
+    group("3", "Alterna trifásica", "Trifásica", ["ΔU = √3 × I × (R × cos φ + X × sin φ) × L", "I = P / (√3 × U × cos φ)"], { notes: ["k = √3 en trifásica."] }, { needs: ["u", "p", "cos", "section", "l"] }),
   ]),
   voltage: quantity("Tensión", "V", VOLTAGE_DC, VOLTAGE_1, VOLTAGE_3),
   active: quantity("Potencia activa", "W", P_DC, P_1, P_3),
@@ -283,10 +295,10 @@ const BOOKS: Record<string, SheetBook> = {
   resistance: quantity("Resistencia", "Ω", RES_DC, RES_1, RES_3, RES_3_APP),
   impedance: quantity("Impedancia", "Ω", null, Z_1, Z_3, Z_3_APP),
   lmax: bookOf([
-    group("dc", "Continua", "Continua", ["Lmax = ΔU / (2 × I × R)"], { notes: ["k = 2 en continua, monofásica y bifásica."] }, { needs: ["u", "p", "section", "drop"] }),
-    group("1", "Alterna monofásica", "Monofásica", ["Lmax = ΔU / (2 × I × (R × cos φ + X × sin φ))"], { notes: ["I = P / (U × cos φ)."] }, { needs: ["u", "p", "cos", "section", "drop"] }),
-    group("2", "Alterna bifásica", "Bifásica", ["Lmax = ΔU / (2 × I × (R × cos φ + X × sin φ))"], { notes: ["I = P / (U × cos φ)."] }, { needs: ["u", "p", "cos", "section", "drop"] }),
-    group("3", "Alterna trifásica", "Trifásica", ["Lmax = ΔU / (√3 × I × (R × cos φ + X × sin φ))"], { notes: ["I = P / (√3 × U × cos φ)."] }, { needs: ["u", "p", "cos", "section", "drop"] }),
+    group("dc", "Continua", "Continua", ["Lmax = ΔU / (2 × I × R)", "I = P / U"], { notes: ["k = 2 en continua, monofásica y bifásica."] }, { needs: ["u", "p", "section", "drop"] }),
+    group("1", "Alterna monofásica", "Monofásica", ["Lmax = ΔU / (2 × I × (R × cos φ + X × sin φ))", "I = P / (U × cos φ)"], {}, { needs: ["u", "p", "cos", "section", "drop"] }),
+    group("2", "Alterna bifásica", "Bifásica", ["Lmax = ΔU / (2 × I × (R × cos φ + X × sin φ))", "I = P / (U × cos φ)"], {}, { needs: ["u", "p", "cos", "section", "drop"] }),
+    group("3", "Alterna trifásica", "Trifásica", ["Lmax = ΔU / (√3 × I × (R × cos φ + X × sin φ))", "I = P / (√3 × U × cos φ)"], {}, { needs: ["u", "p", "cos", "section", "drop"] }),
   ]),
   lisc: bookOf([
     group("ll", "Fase-fase y monofásico", "L–L", ["Lmax = (0.8 × U × SL) / (1.5 × ρ × 2 × Im)"], { notes: ["La tabla de reducción por reactancia no se copia."] }),
@@ -312,7 +324,13 @@ const BOOKS: Record<string, SheetBook> = {
   ib: bookOf([
     group("1", "Alterna monofásica", "Monofásica", ["I = P / (U0 × cos φ × η)", "I = S / U0"], {}, { eval: true, resultLabel: "Corriente", resultUnit: "A" }),
     group("2", "Alterna bifásica", "Bifásica", ["I = P / (U × cos φ × η)", "I = S / U"], {}, { eval: true, resultLabel: "Corriente", resultUnit: "A" }),
-    group("3", "Alterna trifásica", "Trifásica", ["I = P / (√3 × U × cos φ × η)", "I = S / (√3 × U)"], { notes: ["Ib = Fc × Σ (Ku × n × I)", "S = √(P² + Q²)"] }, { eval: true, resultLabel: "Corriente", resultUnit: "A" }),
+    {
+      ...group("3", "Alterna trifásica", "Trifásica", ["I = P / (√3 × U × cos φ × η)", "I = S / (√3 × U)"], {}, { eval: true, resultLabel: "Corriente", resultUnit: "A" }),
+      formulas: [
+        ...group("3", "Alterna trifásica", "Trifásica", ["I = P / (√3 × U × cos φ × η)", "I = S / (√3 × U)"], {}, { eval: true, resultLabel: "Corriente", resultUnit: "A" }).formulas,
+        ...group("3b", "Alterna trifásica", "Trifásica", ["Ib = Fc × Σ (Ku × n × I)", "S = √(P² + Q²)"]).formulas,
+      ],
+    },
   ]),
   reactance: bookOf([
     group("main", "Reactancia", "Reactancia", ["XL = ω × L", "f = XL / (2 × π × L)", "L = XL / ω", "XC = 1 / (ω × C)", "f = 1 / (2 × π × C × XC)", "C = 1 / (ω × XC)", "ω = 2 × π × f"]),

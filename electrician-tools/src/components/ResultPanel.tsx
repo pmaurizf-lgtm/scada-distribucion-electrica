@@ -1,17 +1,42 @@
 import { formatQty } from "../calc/format"
+import { parseEquation, type ParsedEquation } from "../calc/formulaParse"
 import type { Outcome } from "../calc/outcome"
 import type { MathNode } from "../data/currentFormulas"
 import { useLang } from "../i18n/Lang"
 import { FormulaMath } from "./FormulaMath"
 import { WaveChart } from "./WaveChart"
 
+function parsedFormulas(text: string): ParsedEquation[] | null {
+  const chunks = text.split(/\s*;\s*/).map((item) => item.trim()).filter(Boolean)
+  if (chunks.length === 0) return null
+  const parsed: ParsedEquation[] = []
+  for (const chunk of chunks) {
+    const direct = parseEquation(chunk)
+    if (direct) {
+      parsed.push(direct)
+      continue
+    }
+    const cut = chunk.indexOf(":")
+    const rest = cut > 0 ? chunk.slice(cut + 1).trim() : ""
+    const labeled = rest ? parseEquation(rest) : null
+    if (!labeled) return null
+    parsed.push(labeled)
+  }
+  return parsed
+}
+
 export function Formula({ text, math }: { text: string; math?: MathNode }) {
   const { t } = useLang()
+  const parsed = math ? null : parsedFormulas(text)
   return (
-    <p className="formula">
+    <div className="formula">
       <span>{t("Fórmula")}</span>
-      {math ? <FormulaMath math={math} label={text} /> : t(text)}
-    </p>
+      {math ? <FormulaMath math={math} label={text} /> : null}
+      {!math && parsed
+        ? parsed.map((item) => <FormulaMath key={item.text} math={item.rhs} lhs={item.lhs} rel={item.rel} label={item.text} />)
+        : null}
+      {!math && !parsed ? t(text) : null}
+    </div>
   )
 }
 
