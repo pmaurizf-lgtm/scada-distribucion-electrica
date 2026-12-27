@@ -1017,8 +1017,92 @@ export function ReactiveScreen() {
   )
 }
 
+const PF_METHOD: Spec = {
+  kind: "sel",
+  id: "method",
+  label: "Método",
+  options: [
+    { value: "uip", label: "Tensión / Corriente / Potencia activa" },
+    { value: "uiq", label: "Tensión / Corriente / Potencia reactiva" },
+    { value: "upz", label: "Tensión / Potencia activa / Impedancia" },
+    { value: "ipz", label: "Corriente / Potencia activa / Impedancia" },
+    { value: "ps", label: "Potencia activa / Potencia aparente" },
+    { value: "pq", label: "Potencia activa / Potencia reactiva" },
+    { value: "sq", label: "Potencia aparente / Potencia reactiva" },
+    { value: "rz", label: "Resistencia / Impedancia" },
+  ],
+}
+
+const PF_FIELDS: Record<string, string[]> = {
+  uip: ["u", "i", "p"],
+  uiq: ["u", "i", "q"],
+  upz: ["u", "p", "z"],
+  ipz: ["i", "p", "z"],
+  ps: ["p", "s"],
+  pq: ["p", "q"],
+  sq: ["s", "q"],
+  rz: ["r", "z"],
+}
+
+const PF_FORMULA: Record<string, Record<string, string>> = {
+  uip: { "1": "cos φ = P / (U0 × I)", "2": "cos φ = P / (U × I)", "3": "cos φ = P / (√3 × U × I)" },
+  uiq: { "1": "sin φ = Q / (U0 × I)", "2": "sin φ = Q / (U × I)", "3": "sin φ = Q / (√3 × U × I)" },
+  upz: { "1": "cos φ = (P × Z) / U0²", "2": "cos φ = (P × Z) / U²", "3": "cos φ = (P × Z) / (√3 × U²)" },
+  ipz: { "1": "cos φ = P / (I² × Z)", "2": "cos φ = P / (I² × Z)", "3": "cos φ = P / (√3 × I² × Z)" },
+  ps: { "1": "cos φ = P / S", "2": "cos φ = P / S", "3": "cos φ = P / S" },
+  pq: { "1": "tan φ = Q / P", "2": "tan φ = Q / P", "3": "tan φ = Q / P" },
+  sq: { "1": "sin φ = Q / S", "2": "sin φ = Q / S", "3": "sin φ = Q / S" },
+  rz: { "1": "cos φ = R / Z", "2": "cos φ = R / Z", "3": "cos φ = R / Z" },
+}
+
+function pfMethod(values: Bag): string {
+  return values.method && PF_FIELDS[values.method] ? values.method : "uip"
+}
+
+function pfUses(id: string) {
+  return (values: Bag) => PF_FIELDS[pfMethod(values)].includes(id)
+}
+
+function runPf(values: Bag, chosen?: string | null): Outcome {
+  const method = pfMethod(values)
+  const kept = new Set(["system", "sys", "method", ...PF_FIELDS[method], ...PF_FIELDS[method].map((id) => `${id}__u`)])
+  const bag: Bag = {}
+  for (const [key, value] of Object.entries(values)) {
+    if (kept.has(key)) bag[key] = value
+  }
+  const system = systemOf(bag.system)
+  if (system === "dc") return missing("Faltan datos para una fórmula de este tipo de corriente.", "pf")
+  const text = PF_FORMULA[method][system]
+  const formula = formulasOfSheet("pf", system).find((item) => item.text === text)
+  if (!formula) return missing("Faltan datos para una fórmula de este tipo de corriente.", "pf")
+  if (chosen) {
+    const picked = formulasOfSheet("pf", system).find((item) => item.id === chosen)
+    if (picked && sheetFormulaReady(picked.text, bag)) {
+      return evalFormula(picked.text, bag, picked.resultLabel ?? "Factor de potencia", picked.resultUnit ?? "")
+    }
+  }
+  return evalFormula(formula.text, bag, formula.resultLabel ?? "Factor de potencia", formula.resultUnit ?? "")
+}
+
 export function PfScreen() {
-  return <QuantityScreen sheetId="pf" initial={{ system: "1", u: "", i: "", p: "", s: "", q: "", r: "", z: "", cos: "0,9" }} fields={[SYSTEM, Q_U, Q_I, Q_P, Q_S, Q_Q, Q_R, Q_Z]} />
+  return (
+    <GenericForm
+      sheetId="pf"
+      initial={{ system: "1", method: "uip", u: "", i: "", p: "", s: "", q: "", r: "", z: "" }}
+      fields={[
+        PF_METHOD,
+        SYSTEM,
+        { ...Q_U, when: pfUses("u") },
+        { ...Q_I, when: pfUses("i") },
+        { ...Q_P, label: "Potencia activa", when: pfUses("p") },
+        { ...Q_S, when: pfUses("s") },
+        { ...Q_Q, when: pfUses("q") },
+        { ...Q_R, when: pfUses("r") },
+        { ...Q_Z, when: pfUses("z") },
+      ]}
+      run={runPf}
+    />
+  )
 }
 
 export function ResistanceScreen() {

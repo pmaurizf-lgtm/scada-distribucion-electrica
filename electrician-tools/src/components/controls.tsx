@@ -143,7 +143,7 @@ export function GenericForm({
 
   function set(id: string, value: string) {
     setValues((current) => ({ ...current, [id]: value }))
-    if (id === "system" || id === "sys") setChosen(null)
+    if (id === "system" || id === "sys" || id === "method") setChosen(null)
   }
 
   function onSubmit(event: FormEvent) {
@@ -152,7 +152,10 @@ export function GenericForm({
       setOutcome(null)
       return
     }
-    const ready = applyUnits(fields, values)
+    const ready = applyUnits(
+      fields.filter((field) => !field.when || field.when(values)),
+      values,
+    )
     if (!ready.ok) {
       setOutcome(invalid(ready.message, ""))
       return

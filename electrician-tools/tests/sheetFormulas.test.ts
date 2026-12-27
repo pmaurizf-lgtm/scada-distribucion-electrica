@@ -89,6 +89,62 @@ describe("formulario de las demás fichas", () => {
     expect(s * 0.9).toBeCloseTo(6235.382907, 3)
   })
 
+  it("el factor de potencia monofásico con U, I y P sigue en P / (U0 × I)", () => {
+    const values = { system: "1", u: "230", i: "10", p: "2070" }
+    const out = evalFormula("cos φ = P / (U0 × I)", values, "Factor de potencia", "")
+    expect(out.status).toBe("ok")
+    expect(out.lines[0]?.value).toBeCloseTo(0.9, 6)
+  })
+
+  it("las fórmulas del factor de potencia cubren los ocho métodos", () => {
+    const mono = formulasOfSheet("pf", "1").map((item) => item.text)
+    const bi = formulasOfSheet("pf", "2").map((item) => item.text)
+    const tri = formulasOfSheet("pf", "3").map((item) => item.text)
+    expect(mono).toEqual(expect.arrayContaining([
+      "cos φ = P / (U0 × I)",
+      "sin φ = Q / (U0 × I)",
+      "cos φ = (P × Z) / U0²",
+      "cos φ = P / (I² × Z)",
+      "cos φ = P / S",
+      "tan φ = Q / P",
+      "sin φ = Q / S",
+      "cos φ = R / Z",
+    ]))
+    expect(bi).toEqual(expect.arrayContaining([
+      "cos φ = P / (U × I)",
+      "sin φ = Q / (U × I)",
+      "cos φ = (P × Z) / U²",
+      "cos φ = P / (I² × Z)",
+    ]))
+    expect(tri).toEqual(expect.arrayContaining([
+      "cos φ = P / (√3 × U × I)",
+      "sin φ = Q / (√3 × U × I)",
+      "cos φ = (P × Z) / (√3 × U²)",
+      "cos φ = P / (√3 × I² × Z)",
+    ]))
+    expect(formulasOfSheet("pf", "dc")).toEqual([])
+  })
+
+  it("cada método del factor de potencia usa solo sus magnitudes", () => {
+    const cases: { text: string; values: Record<string, string>; expect: number }[] = [
+      { text: "cos φ = P / (U0 × I)", values: { system: "1", u: "230", i: "10", p: "2070" }, expect: 0.9 },
+      { text: "sin φ = Q / (U0 × I)", values: { system: "1", u: "230", i: "10", q: String(2300 * Math.sin(Math.acos(0.9))) }, expect: Math.sin(Math.acos(0.9)) },
+      { text: "cos φ = (P × Z) / U0²", values: { system: "1", u: "230", p: "2070", z: "23" }, expect: 0.9 },
+      { text: "cos φ = P / (I² × Z)", values: { system: "1", i: "10", p: "2070", z: "23" }, expect: 0.9 },
+      { text: "cos φ = P / S", values: { system: "1", p: "2070", s: "2300" }, expect: 0.9 },
+      { text: "tan φ = Q / P", values: { system: "1", p: "2070", q: String(2070 * Math.tan(Math.acos(0.9))) }, expect: Math.tan(Math.acos(0.9)) },
+      { text: "sin φ = Q / S", values: { system: "1", s: "2300", q: String(2300 * Math.sin(Math.acos(0.9))) }, expect: Math.sin(Math.acos(0.9)) },
+      { text: "cos φ = R / Z", values: { system: "1", r: "20.7", z: "23" }, expect: 0.9 },
+      { text: "cos φ = P / (√3 × U × I)", values: { system: "3", u: "400", i: "10", p: String(Math.sqrt(3) * 400 * 10 * 0.9) }, expect: 0.9 },
+    ]
+    for (const item of cases) {
+      expect(formulaReady(item.text, item.values)).toBe(true)
+      const out = evalFormula(item.text, item.values, "Factor de potencia", "")
+      expect(out.status).toBe("ok")
+      expect(out.lines[0]?.value).toBeCloseTo(item.expect, 5)
+    }
+  })
+
   it("la caída de 230 V, 100 W y 10 m sigue en 405,77 mV", () => {
     const out = voltageDrop({
       system: "1",
