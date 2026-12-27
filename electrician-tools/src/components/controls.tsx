@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from "react"
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react"
 import type { Outcome } from "../calc/outcome"
 import { useLang } from "../i18n/Lang"
 import { applyUnits } from "../calc/fieldUnits"
@@ -43,17 +43,62 @@ export function SelectField({
   onChange: (value: string) => void
 }) {
   const { t } = useLang()
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  const listId = useId()
+  const selected = options.find((option) => option.value === value) ?? options[0]
+
+  useEffect(() => {
+    if (!open) return
+    function close(event: PointerEvent) {
+      if (!root.current?.contains(event.target as Node)) setOpen(false)
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false)
+    }
+    document.addEventListener("pointerdown", close)
+    document.addEventListener("keydown", onKey)
+    return () => {
+      document.removeEventListener("pointerdown", close)
+      document.removeEventListener("keydown", onKey)
+    }
+  }, [open])
+
   return (
-    <div className="field">
-      <label htmlFor={id}>{t(label)}</label>
-      <div className="control">
-        <select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
-          {options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {t(option.label)}
-            </option>
-          ))}
-        </select>
+    <div className="field" ref={root}>
+      <label id={`${id}-label`} htmlFor={id}>{t(label)}</label>
+      <div className="pick">
+        <button
+          type="button"
+          id={id}
+          className="pick-btn"
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-controls={listId}
+          aria-labelledby={`${id}-label`}
+          onClick={() => setOpen((current) => !current)}
+        >
+          <span>{t(selected?.label ?? "")}</span>
+        </button>
+        {open ? (
+          <ul className="pick-list" id={listId} role="listbox" aria-labelledby={`${id}-label`}>
+            {options.map((option) => (
+              <li key={option.value}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={option.value === selected?.value}
+                  onClick={() => {
+                    onChange(option.value)
+                    setOpen(false)
+                  }}
+                >
+                  {t(option.label)}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </div>
     </div>
   )
