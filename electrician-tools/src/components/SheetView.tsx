@@ -327,7 +327,7 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
     }
   }
   if (id === "mp") return { initial: { sys: "3", u: "", i: "", cos: "0,85", eta: "0,9" }, fields: [SYS, num("u", "U", "V"), num("i", "I", "A"), { ...pf("cos", "cos φ"), when: (v) => v.sys !== "dc" }, num("eta", "η")], run: motorPower }
-  if (id === "mu") return { initial: { sys: "3", p: "", i: "", cos: "0,85", eta: "0,9" }, fields: [SYS, { ...num("p", "P", "W"), power: "active" }, num("i", "I", "A"), pf("cos", "cos φ"), num("eta", "η")], run: motorVoltage }
+  if (id === "mu") return { initial: { sys: "3", p: "", i: "", cos: "0,85", eta: "0,9" }, fields: [SYS, { ...num("p", "P", "W"), power: "active" }, num("i", "I", "A"), { ...pf("cos", "cos φ"), when: (v) => v.sys !== "dc" }, num("eta", "η")], run: motorVoltage }
   if (id === "mpf") return { initial: { sys: "3", p: "", u: "", i: "", eta: "0,9" }, fields: [SYS, { ...num("p", "P", "W"), power: "active" }, num("u", "U", "V"), num("i", "I", "A"), num("eta", "η")], run: motorPf }
   if (id === "meta") return { initial: { sys: "3", p: "", u: "", i: "", cos: "0,85" }, fields: [SYS, { ...num("p", "P", "W"), power: "active" }, num("u", "U", "V"), num("i", "I", "A"), { ...pf("cos", "cos φ"), when: (v) => v.sys !== "dc" }], run: motorEfficiency }
   if (id === "m31") return { initial: { p: "", f: "50", u: "230" }, fields: [{ ...num("p", "P", "W"), power: "active" }, num("f", "f", "Hz"), num("u", "U0", "V")], run: motorToSingle }
@@ -351,7 +351,7 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
     return {
       initial: { dir: "dy", rab: "", rbc: "", rac: "", ra: "", rb: "", rc: "" },
       fields: [
-        { kind: "seg", id: "dir", label: "Sentido", options: [{ value: "dy", label: "Δ → Y" }, { value: "yd", label: "Y → Δ" }] },
+        { kind: "sel", id: "dir", label: "Método", options: [{ value: "dy", label: "Δ → Y" }, { value: "yd", label: "Y → Δ" }] },
         { ...num("rab", "Rab", "Ω"), when: (v) => v.dir !== "yd" },
         { ...num("rbc", "Rbc", "Ω"), when: (v) => v.dir !== "yd" },
         { ...num("rac", "Rac", "Ω"), when: (v) => v.dir !== "yd" },
