@@ -41,7 +41,7 @@ import { currentMethods, methodOf, sheetMethods, type InputMethod } from "../cal
 import { CodeTabs, GenericForm, SelectField, type Bag, type Spec } from "./controls"
 import { CurrentFormulaSheet } from "./CurrentFormulaSheet"
 import { NumberField, SegmentField } from "./Fields"
-import { OutcomeBody } from "./ResultPanel"
+import { Formula, OutcomeBody } from "./ResultPanel"
 
 function TypesHint() {
   const { t } = useLang()
@@ -834,6 +834,7 @@ export function CurrentScreen() {
     if (id === "system" || id === "method") {
       setChosen(null)
       setUsedFormula(null)
+      setOutcome(null)
     }
   }
 
@@ -941,6 +942,7 @@ export function CurrentScreen() {
           {t("Calcular")}
         </button>
         {outcome ? <OutcomeBody outcome={outcome} math={usedFormula ? formulaOf(system, usedFormula)?.math : undefined} /> : null}
+        {!outcome && methodOf(currentMethods(values), values)?.formula ? <Formula text={methodOf(currentMethods(values), values)!.formula} /> : null}
       </form>
     </>
   )
@@ -1008,6 +1010,10 @@ function runSheetMethod(sheetId: string, values: Bag, chosen?: string | null): O
 
 
 
+function methodFormula(methodsOf: (values: Bag) => InputMethod[]) {
+  return (values: Bag) => methodOf(methodsOf(values), values)?.formula ?? null
+}
+
 function quantityFields(sheetId: string, extras: Spec[]): Spec[] {
   const methodsOf = (values: Bag) => sheetMethods(sheetId, values)
   return [
@@ -1032,6 +1038,7 @@ export function VoltageScreen() {
       initial={{ system: "1", method: "", i: "", p: "", s: "", q: "", r: "", z: "", cos: "0,9", mode: "lag" }}
       fields={quantityFields("voltage", [MODE, { ...COS, label: "Valor de cos φ" }])}
       normalize={normalizeMethod(methodsOf)}
+      formulaOf={methodFormula(methodsOf)}
       run={(v, chosen) => {
         const bag = bagOfMethod(methodsOf, v)
         const out = runSheetMethod("voltage", v, chosen)
@@ -1052,6 +1059,7 @@ export function ActiveScreen() {
       initial={{ system: "1", method: "", u: "", i: "", s: "", q: "", r: "", z: "", cos: "0,9" }}
       fields={quantityFields("active", [{ ...COS, label: "Cos φ" }])}
       normalize={normalizeMethod(methodsOf)}
+      formulaOf={methodFormula(methodsOf)}
       run={(v, chosen) => runSheetMethod("active", v, chosen)}
     />
   )
@@ -1077,6 +1085,7 @@ export function ApparentScreen() {
       initial={{ system: "1", method: "", u: "", i: "", p: "", q: "", r: "", z: "", cos: "0,9", mode: "lag" }}
       fields={quantityFields("apparent", [POWER_MODE, { ...COS, label: "Valor de cos φ" }])}
       normalize={normalizeMethod(methodsOf)}
+      formulaOf={methodFormula(methodsOf)}
       run={(v, chosen) => withComplexPower("apparent", runSheetMethod("apparent", v, chosen), bagOfMethod(methodsOf, v))}
     />
   )
@@ -1090,6 +1099,7 @@ export function ReactiveScreen() {
       initial={{ system: "1", method: "", u: "", i: "", p: "", s: "", r: "", z: "", cos: "0,9", mode: "lag" }}
       fields={quantityFields("reactive", [POWER_MODE, { ...COS, label: "Valor de cos φ" }])}
       normalize={normalizeMethod(methodsOf)}
+      formulaOf={methodFormula(methodsOf)}
       run={(v, chosen) => withComplexPower("reactive", runSheetMethod("reactive", v, chosen), bagOfMethod(methodsOf, v))}
     />
   )
@@ -1178,6 +1188,11 @@ export function PfScreen() {
         { ...Q_R, when: pfUses("r") },
         { ...Q_Z, when: pfUses("z") },
       ]}
+      formulaOf={(values) => {
+        const system = systemOf(values.system)
+        if (system === "dc") return null
+        return PF_FORMULA[pfMethod(values)][system] ?? null
+      }}
       run={runPf}
     />
   )
@@ -1191,6 +1206,7 @@ export function ResistanceScreen() {
       initial={{ system: "1", method: "", u: "", i: "", p: "", s: "", q: "", z: "", cos: "0,9" }}
       fields={quantityFields("resistance", [{ ...COS, label: "Cos φ" }])}
       normalize={normalizeMethod(methodsOf)}
+      formulaOf={methodFormula(methodsOf)}
       run={(v, chosen) => runSheetMethod("resistance", v, chosen)}
     />
   )
@@ -1204,6 +1220,7 @@ export function ImpedanceScreen() {
       initial={{ system: "1", method: "", u: "", i: "", p: "", s: "", q: "", r: "", cos: "0,9" }}
       fields={quantityFields("impedance", [{ ...COS, label: "Cos φ" }])}
       normalize={normalizeMethod(methodsOf)}
+      formulaOf={methodFormula(methodsOf)}
       run={(v, chosen) => runSheetMethod("impedance", v, chosen)}
     />
   )

@@ -149,7 +149,7 @@ describe("formulario de las demás fichas", () => {
   it("cada fórmula de resistencia e impedancia tiene un método con sus magnitudes", () => {
     const resistance = methodsOfSheet("resistance", "1")
     expect(resistance.some((method) => method.label === "Tensión / Corriente" && method.cos && method.fields.join() === "u,i")).toBe(true)
-    expect(resistance.some((method) => method.label === "Impedancia" && method.cos)).toBe(true)
+    expect(resistance.find((method) => method.label === "Impedancia")?.formula).toBe("R = Z × cos φ")
     const impedance = methodsOfSheet("impedance", "1")
     expect(impedance.some((method) => method.label === "Tensión / Corriente" && !method.cos)).toBe(true)
     expect(methodsOfCurrent("1").length).toBeGreaterThan(3)

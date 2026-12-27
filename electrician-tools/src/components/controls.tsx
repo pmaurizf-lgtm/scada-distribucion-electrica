@@ -4,7 +4,7 @@ import { useLang } from "../i18n/Lang"
 import { applyUnits } from "../calc/fieldUnits"
 import { invalid } from "../calc/outcome"
 import { NumberField, SegmentField } from "./Fields"
-import { OutcomeBody } from "./ResultPanel"
+import { Formula, OutcomeBody } from "./ResultPanel"
 import { FormulaSheet } from "./FormulaSheet"
 import { sheetBook } from "../data/sheetFormulas"
 
@@ -129,6 +129,7 @@ export function GenericForm({
   sheetId,
   formulaStart,
   normalize,
+  formulaOf,
 }: {
   initial: Bag
   fields: Spec[]
@@ -138,18 +139,23 @@ export function GenericForm({
   sheetId?: string
   formulaStart?: string
   normalize?: (values: Bag) => Bag
+  formulaOf?: (values: Bag) => string | null
 }) {
   const { t } = useLang()
   const [values, setValues] = useState<Bag>(initial)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [chosen, setChosen] = useState<string | null>(null)
+  const shownFormula = outcome?.formula || formulaOf?.(values) || null
 
   function set(id: string, value: string) {
     setValues((current) => {
       const next = { ...current, [id]: value }
       return normalize ? normalize(next) : next
     })
-    if (id === "system" || id === "sys" || id === "method") setChosen(null)
+    if (id === "system" || id === "sys" || id === "method" || id === "dir") {
+      setChosen(null)
+      setOutcome(null)
+    }
   }
 
   function onSubmit(event: FormEvent) {
@@ -239,6 +245,7 @@ export function GenericForm({
         {t("Calcular")}
       </button>
       {!notice && outcome ? <OutcomeBody outcome={outcome} /> : null}
+      {!notice && !outcome && shownFormula ? <Formula text={shownFormula} /> : null}
     </form>
   )
 }

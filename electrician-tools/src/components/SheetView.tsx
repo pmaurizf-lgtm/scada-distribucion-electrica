@@ -93,7 +93,11 @@ function pf(id: string, label: string): Spec {
   return { kind: "num", id, label, pf: true }
 }
 
-function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Outcome } | null {
+function withFormula(outcome: Outcome, formula: string): Outcome {
+  return { ...outcome, formula }
+}
+
+function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Outcome; formulaOf?: (v: Bag) => string | null } | null {
   if (id === "bus") {
     return {
       initial: { s: "", p: "", th: "", a: "0,00393", rho: "1,724", skin: "1" },
@@ -145,6 +149,14 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
           { value: "ib", label: "Suma de corrientes" },
         ]
     const method = (v: Bag) => (methods.some((item) => item.value === v.method) ? v.method : "p")
+    const formulaOf = (v: Bag) => {
+      const sys = v.sys === "dc" || v.sys === "1" || v.sys === "2" ? v.sys : "3"
+      if (method(v) === "ib") return "Ib = Fc × Σ (Ku × n × I)"
+      if (method(v) === "s") return sys === "3" ? "I = S / (√3 × U)" : sys === "1" ? "I = S / U0" : "I = S / U"
+      if (sys === "3") return "I = P / (√3 × U × cos φ × η)"
+      if (sys === "1") return "I = P / (U0 × cos φ × η)"
+      return "I = P / (U × cos φ × η)"
+    }
     return {
       initial: { sys: "3", method: "p", p: "", s: "", u: "", cos: "0,85", eta: "0,9", fc: "1", ku: "1", qty: "1", iload: "" },
       fields: [
@@ -163,8 +175,10 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
       run: (v) => {
         const chosen = method(v)
         const bag = { ...v, p: chosen === "p" ? v.p : "", s: chosen === "s" ? v.s : "", fc: chosen === "ib" ? v.fc : "", ku: chosen === "ib" ? v.ku : "", qty: chosen === "ib" ? v.qty : "", iload: chosen === "ib" ? v.iload : "" }
-        return id === "mi" ? motorCurrent(bag) : designCurrent(bag)
+        const out = id === "mi" ? motorCurrent(bag) : designCurrent(bag)
+        return withFormula(out, formulaOf(v))
       },
+      formulaOf,
     }
   }
   if (id === "reactance") {
@@ -177,6 +191,15 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
       { value: "fxc", label: "Frecuencia / Reactancia capacitiva", fields: ["f", "xc"] },
     ]
     const method = (v: Bag) => methods.find((item) => item.value === v.method) ?? methods[0]
+    const formulaOf = (v: Bag) => {
+      const id = method(v).value
+      if (id === "fc") return "XC = 1 / (ω × C) ; ω = 2 × π × f"
+      if (id === "xll") return "f = XL / (2 × π × L)"
+      if (id === "xcc") return "f = 1 / (2 × π × C × XC)"
+      if (id === "fxl") return "L = XL / ω ; ω = 2 × π × f"
+      if (id === "fxc") return "C = 1 / (ω × XC) ; ω = 2 × π × f"
+      return "XL = ω × L ; ω = 2 × π × f"
+    }
     return {
       initial: { method: "fl", f: "50", l: "", c: "", xl: "", xc: "" },
       fields: [
@@ -189,12 +212,14 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
       ],
       run: (v) => {
         const keep = new Set(method(v).fields)
-        return reactance({ f: keep.has("f") ? v.f : "", l: keep.has("l") ? v.l : "", c: keep.has("c") ? v.c : "", xl: keep.has("xl") ? v.xl : "", xc: keep.has("xc") ? v.xc : "" })
+        return withFormula(reactance({ f: keep.has("f") ? v.f : "", l: keep.has("l") ? v.l : "", c: keep.has("c") ? v.c : "", xl: keep.has("xl") ? v.xl : "", xc: keep.has("xc") ? v.xc : "" }), formulaOf(v))
       },
+      formulaOf,
     }
   }
   if (id === "zrx") {
     const method = (v: Bag) => (v.method === "xlxc" ? "xlxc" : "x")
+    const formulaOf = (v: Bag) => (method(v) === "xlxc" ? "Z = √(R² + |XL − XC|²) ; Z = (R × X) / √(R² + X²)" : "Z = √(R² + X²) ; Z = (R × X) / √(R² + X²)")
     return {
       initial: { method: "x", r: "", x: "", xl: "", xc: "" },
       fields: [
@@ -204,7 +229,8 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
         { ...num("xl", "XL", "Ω"), when: (v) => method(v) === "xlxc" },
         { ...num("xc", "XC", "Ω"), when: (v) => method(v) === "xlxc" },
       ],
-      run: (v) => impedanceRx(method(v) === "x" ? { ...v, xl: "", xc: "" } : { ...v, x: "" }),
+      run: (v) => withFormula(impedanceRx(method(v) === "x" ? { ...v, xl: "", xc: "" } : { ...v, x: "" }), formulaOf(v)),
+      formulaOf,
     }
   }
   if (id === "pfc") {
@@ -289,6 +315,13 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
       { value: "np", label: "Tensiones / Espiras secundarias", fields: ["up", "us", "ns"] },
     ]
     const method = (v: Bag) => methods.find((item) => item.value === v.method) ?? methods[0]
+    const formulaOf = (v: Bag) => {
+      const id = method(v).value
+      if (id === "up") return "Up = (Us × Np) / Ns"
+      if (id === "ns") return "Ns = (Np × Us) / Up"
+      if (id === "np") return "Np = (Up × Ns) / Us"
+      return "Us = (Up × Ns) / Np"
+    }
     return {
       initial: { method: "us", up: "", us: "", np: "", ns: "" },
       fields: [
@@ -300,8 +333,9 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
       ],
       run: (v) => {
         const keep = new Set(method(v).fields)
-        return transformerTurns({ up: keep.has("up") ? v.up : "", us: keep.has("us") ? v.us : "", np: keep.has("np") ? v.np : "", ns: keep.has("ns") ? v.ns : "" })
+        return withFormula(transformerTurns({ up: keep.has("up") ? v.up : "", us: keep.has("us") ? v.us : "", np: keep.has("np") ? v.np : "", ns: keep.has("ns") ? v.ns : "" }), formulaOf(v))
       },
+      formulaOf,
     }
   }
   if (id === "ant") return { initial: { k: "0,95", f: "" }, fields: [num("k", "k"), num("f", "f", "kHz")], run: antenna }
@@ -326,16 +360,29 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
       run: surgeRisk,
     }
   }
-  if (id === "mp") return { initial: { sys: "3", u: "", i: "", cos: "0,85", eta: "0,9" }, fields: [SYS, num("u", "U", "V"), num("i", "I", "A"), { ...pf("cos", "cos φ"), when: (v) => v.sys !== "dc" }, num("eta", "η")], run: motorPower }
-  if (id === "mu") return { initial: { sys: "3", p: "", i: "", cos: "0,85", eta: "0,9" }, fields: [SYS, { ...num("p", "P", "W"), power: "active" }, num("i", "I", "A"), { ...pf("cos", "cos φ"), when: (v) => v.sys !== "dc" }, num("eta", "η")], run: motorVoltage }
-  if (id === "mpf") return { initial: { sys: "3", p: "", u: "", i: "", eta: "0,9" }, fields: [SYS, { ...num("p", "P", "W"), power: "active" }, num("u", "U", "V"), num("i", "I", "A"), num("eta", "η")], run: motorPf }
-  if (id === "meta") return { initial: { sys: "3", p: "", u: "", i: "", cos: "0,85" }, fields: [SYS, { ...num("p", "P", "W"), power: "active" }, num("u", "U", "V"), num("i", "I", "A"), { ...pf("cos", "cos φ"), when: (v) => v.sys !== "dc" }], run: motorEfficiency }
+  if (id === "mp") {
+    const formulaOf = (v: Bag) => (v.sys === "dc" ? "P = η × U × I" : v.sys === "3" ? "P = η × √3 × U × I × cos φ" : "P = η × U × I × cos φ")
+    return { initial: { sys: "3", u: "", i: "", cos: "0,85", eta: "0,9" }, fields: [SYS, num("u", "U", "V"), num("i", "I", "A"), { ...pf("cos", "cos φ"), when: (v) => v.sys !== "dc" }, num("eta", "η")], run: (v) => withFormula(motorPower(v), formulaOf(v)), formulaOf }
+  }
+  if (id === "mu") {
+    const formulaOf = (v: Bag) => (v.sys === "3" ? "U = P / (√3 × I × cos φ × η)" : v.sys === "dc" ? null : "U = P / (I × cos φ × η)")
+    return { initial: { sys: "3", p: "", i: "", cos: "0,85", eta: "0,9" }, fields: [SYS, { ...num("p", "P", "W"), power: "active" }, num("i", "I", "A"), { ...pf("cos", "cos φ"), when: (v) => v.sys !== "dc" }, num("eta", "η")], run: (v) => { const text = formulaOf(v); const out = motorVoltage(v); return text ? withFormula(out, text) : out }, formulaOf }
+  }
+  if (id === "mpf") {
+    const formulaOf = (v: Bag) => (v.sys === "3" ? "cos φ = P / (√3 × U × I × η)" : v.sys === "dc" ? null : "cos φ = P / (U × I × η)")
+    return { initial: { sys: "3", p: "", u: "", i: "", eta: "0,9" }, fields: [SYS, { ...num("p", "P", "W"), power: "active" }, num("u", "U", "V"), num("i", "I", "A"), num("eta", "η")], run: (v) => { const text = formulaOf(v); const out = motorPf(v); return text ? withFormula(out, text) : out }, formulaOf }
+  }
+  if (id === "meta") {
+    const formulaOf = (v: Bag) => (v.sys === "dc" ? "η = P / (U × I)" : v.sys === "3" ? "η = P / (√3 × U × I × cos φ)" : v.sys === "1" ? "η = P / (U0 × I × cos φ)" : "η = P / (U × I × cos φ)")
+    return { initial: { sys: "3", p: "", u: "", i: "", cos: "0,85" }, fields: [SYS, { ...num("p", "P", "W"), power: "active" }, num("u", "U", "V"), num("i", "I", "A"), { ...pf("cos", "cos φ"), when: (v) => v.sys !== "dc" }], run: (v) => withFormula(motorEfficiency(v), formulaOf(v)), formulaOf }
+  }
   if (id === "m31") return { initial: { p: "", f: "50", u: "230" }, fields: [{ ...num("p", "P", "W"), power: "active" }, num("f", "f", "Hz"), num("u", "U0", "V")], run: motorToSingle }
   if (id === "mrun") return { initial: { p: "", eta: "80", f: "50", u: "230" }, fields: [{ ...num("p", "P", "W"), power: "active" }, num("eta", "η", "%"), num("f", "f", "Hz"), num("u", "U0", "V")], run: runCapacitor }
   if (id === "mspd") return { initial: { f: "50", p: "2", s: "0,04" }, fields: [num("f", "f", "Hz"), num("p", "Pares de polos"), num("s", "s")], run: motorSpeed }
   if (id === "mslip") return { initial: { ns: "", nr: "" }, fields: [num("ns", "Ns", "rpm"), num("nr", "Nr", "rpm")], run: motorSlip }
   if (id === "mtq") {
     const method = (v: Bag) => (v.method === "nm" ? "nm" : "p")
+    const formulaOf = (v: Bag) => (method(v) === "nm" ? "P = (NM × 2 × π × RPM) / 60" : "NM = (60 × P) / (2 × π × RPM)")
     return {
       initial: { method: "p", rpm: "", p: "", nm: "" },
       fields: [
@@ -344,10 +391,14 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
         { ...num("p", "P", "W"), power: "active", when: (v) => method(v) === "p" },
         { ...num("nm", "Par", "N·m"), when: (v) => method(v) === "nm" },
       ],
-      run: (v) => motorTorque(method(v) === "p" ? { ...v, nm: "" } : { ...v, p: "" }),
+      run: (v) => withFormula(motorTorque(method(v) === "p" ? { ...v, nm: "" } : { ...v, p: "" }), formulaOf(v)),
+      formulaOf,
     }
   }
   if (id === "yd") {
+    const formulaOf = (v: Bag) => (v.dir === "yd"
+      ? "Rab = (Ra × Rb + Rb × Rc + Ra × Rc) / Rc ; Rbc = (Ra × Rb + Rb × Rc + Ra × Rc) / Ra ; Rac = (Ra × Rb + Rb × Rc + Ra × Rc) / Rb"
+      : "Ra = (Rab × Rac) / (Rab + Rbc + Rac) ; Rb = (Rab × Rbc) / (Rab + Rbc + Rac) ; Rc = (Rbc × Rac) / (Rab + Rbc + Rac)")
     return {
       initial: { dir: "dy", rab: "", rbc: "", rac: "", ra: "", rb: "", rc: "" },
       fields: [
@@ -359,7 +410,8 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
         { ...num("rb", "Rb", "Ω"), when: (v) => v.dir === "yd" },
         { ...num("rc", "Rc", "Ω"), when: (v) => v.dir === "yd" },
       ],
-      run: starDelta,
+      run: (v) => withFormula(starDelta(v), formulaOf(v)),
+      formulaOf,
     }
   }
   if (id === "csec") return { initial: { n: "", a: "" }, fields: [num("n", "AWG"), num("a", "Sección", "mm²")], run: awgSection }
@@ -408,6 +460,7 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
     }
   }
   if (id === "cah") {
+    const formulaOf = (v: Bag) => (v.method === "e" ? "C = (E × 1000) / U" : "E = (C × U) / 1000")
     return {
       initial: { method: "c", c: "", e: "", u: "" },
       fields: [
@@ -428,9 +481,11 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
         if (c == null) return missing("Faltan datos: Ah.", "E = (C × U) / 1000")
         return done("E = (C × U) / 1000", [{ label: "Energía", value: ahToKwh(c, u), unit: "kWh", primary: true }])
       },
+      formulaOf,
     }
   }
   if (id === "cvar") {
+    const formulaOf = (v: Bag) => (v.method === "c" ? "Qr = Qc × 2 × π × f × U²" : "Qc = Qr / (2 × π × f × U²)")
     return {
       initial: { method: "q", q: "", c: "", u: "", f: "50" },
       fields: [
@@ -453,6 +508,7 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
         if (q == null) return missing("Faltan datos: var.", "Qc = Qr / (2 π f U²)")
         return done("Qc = Qr / (2 × π × f × U²)", [{ label: "Capacidad", value: varToUf(q, u, f), unit: "µF", primary: true }])
       },
+      formulaOf,
     }
   }
   if (id === "rcode") {
@@ -540,6 +596,7 @@ export function SheetView({ id }: { id: string }) {
       sheetId={sheetBook(id) ? id : undefined}
       initial={spec.initial}
       fields={spec.fields}
+      formulaOf={spec.formulaOf}
       run={(values, chosen) => chosenEval(id, values, chosen, formulaOfSheet) ?? spec.run(values)}
     />
   )
