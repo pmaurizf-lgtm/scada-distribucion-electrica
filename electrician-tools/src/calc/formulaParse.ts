@@ -185,7 +185,9 @@ class Parser {
         continue
       }
       if (this.startsFactor()) {
-        left = row(left, t("×"), this.parsePower())
+        const next = this.peek()
+        const sigmaCall = endsWithSigma(left) && next?.kind === "op" && next.value === "("
+        left = sigmaCall ? row(left, this.parsePower()) : row(left, t("×"), this.parsePower())
         continue
       }
       break
@@ -259,6 +261,12 @@ class Parser {
   done(): boolean {
     return this.i >= this.tokens.length
   }
+}
+
+function endsWithSigma(node: MathNode): boolean {
+  if (node.kind === "text") return node.value === "Σ"
+  if (node.kind === "row" && node.items.length > 0) return endsWithSigma(node.items[node.items.length - 1])
+  return false
 }
 
 function nodeText(node: MathNode): string {

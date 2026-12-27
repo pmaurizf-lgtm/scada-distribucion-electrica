@@ -894,7 +894,106 @@ button { cursor: pointer; }
   background: var(--green);
 }
 
+.ib-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.ib-tool, .ib-add {
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 500;
+  padding: 0 12px;
+}
+
+.ib-add {
+  color: var(--green);
+  font-size: 1.4rem;
+  font-weight: 500;
+}
+
+.ib-del { color: var(--danger); }
+
+.ib-empty, .ib-total {
+  margin: 8px 0 0;
+  padding: 16px 14px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  text-align: center;
+}
+
+.ib-empty strong, .ib-total {
+  color: var(--blue);
+  font-weight: 500;
+}
+
+.ib-empty p { margin: 6px 0 0; color: var(--muted); font-weight: 400; }
+
+.ib-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+
+.ib-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--ink);
+  text-align: left;
+  font-weight: 400;
+}
+
+.ib-row-i { color: var(--blue); font-weight: 500; white-space: nowrap; }
+
+.ib-load-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.ib-load-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+.ib-guide { z-index: 50; }
+
+.ib-guide-card {
+  margin: 0 0 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+
+.ib-guide-card h3 {
+  margin: 0 0 6px;
+  color: var(--blue);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.ib-guide-card p { margin: 0; color: var(--ink); font-weight: 400; }
+
+.ib-load .control input[readonly] { color: var(--muted); }
+
 @media (max-width: 380px) {
   .primary-line strong { font-size: 1.7rem; }
   .top h1 { font-size: 1.6rem; }
+  .ib-load-head { flex-wrap: wrap; }
 }

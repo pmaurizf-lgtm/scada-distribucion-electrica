@@ -106,6 +106,21 @@ function fromBook(book: FormulaBook): SheetBook {
   }
 }
 
+const IB_LEGEND = [
+  { symbol: "Ib", text: "Corriente de empleo (A)" },
+  { symbol: "Fc", text: "Factor de simultaneidad" },
+  { symbol: "Ku", text: "Factor de utilización" },
+  { symbol: "n", text: "Cantidad" },
+  { symbol: "I", text: "Intensidad de carga (A)" },
+  { symbol: "S", text: "Potencia aparente (VA)" },
+  { symbol: "P", text: "Potencia activa (W)" },
+  { symbol: "Q", text: "Potencia reactiva (var)" },
+  { symbol: "U0", text: "Tensión [L-N] (V)" },
+  { symbol: "U", text: "Tensión [L-L] (V)" },
+  { symbol: "cos φ", text: "Factor de potencia" },
+  { symbol: "η", text: "Eficiencia" },
+]
+
 const VOLTAGE_DC = ["U = P / I", "U = R × I", "U = √(P × R)"]
 const VOLTAGE_1 = [
   "U0 = P / (I × cos φ)",
@@ -322,15 +337,10 @@ const BOOKS: Record<string, SheetBook> = {
   scable: bookOf([group("main", "Cortocircuito", "Cortocircuito", ["(I²t) ≤ K²S²", "Smin = (I × √t) / K"], {}, { eval: true, resultLabel: "Smin", resultUnit: "mm²" })]),
   k2s2: bookOf([group("main", "Energía específica", "K²S²", ["E = K² S²"], { notes: ["Las tablas de K de IEC y CEI no se copian."] }, { eval: true, resultLabel: "Energía específica", resultUnit: "A²s" })]),
   ib: bookOf([
-    group("1", "Alterna monofásica", "Monofásica", ["I = P / (U0 × cos φ × η)", "I = S / U0"], {}, { eval: true, resultLabel: "Corriente", resultUnit: "A" }),
-    group("2", "Alterna bifásica", "Bifásica", ["I = P / (U × cos φ × η)", "I = S / U"], {}, { eval: true, resultLabel: "Corriente", resultUnit: "A" }),
-    {
-      ...group("3", "Alterna trifásica", "Trifásica", ["I = P / (√3 × U × cos φ × η)", "I = S / (√3 × U)"], {}, { eval: true, resultLabel: "Corriente", resultUnit: "A" }),
-      formulas: [
-        ...group("3", "Alterna trifásica", "Trifásica", ["I = P / (√3 × U × cos φ × η)", "I = S / (√3 × U)"], {}, { eval: true, resultLabel: "Corriente", resultUnit: "A" }).formulas,
-        ...group("3b", "Alterna trifásica", "Trifásica", ["Ib = Fc × Σ (Ku × n × I)", "S = √(P² + Q²)"]).formulas,
-      ],
-    },
+    group("1", "Alterna monofásica", "Monofásica", ["I = P / (U0 × cos φ × η)", "I = S / U0"], { legend: IB_LEGEND }, { eval: true, resultLabel: "Corriente", resultUnit: "A" }),
+    group("2", "Alterna bifásica", "Bifásica", ["I = P / (U × cos φ × η)", "I = S / U"], { legend: IB_LEGEND }, { eval: true, resultLabel: "Corriente", resultUnit: "A" }),
+    group("3", "Alterna trifásica", "Trifásica", ["I = P / (√3 × U × cos φ × η)", "I = S / (√3 × U)"], { legend: IB_LEGEND }, { eval: true, resultLabel: "Corriente", resultUnit: "A" }),
+    group("sum", "Suma de cargas", "Suma", ["Ib = Fc × Σ (Ku × n × I)", "S = √(P² + Q²)"], { legend: IB_LEGEND }),
   ]),
   reactance: bookOf([
     group("main", "Reactancia", "Reactancia", ["XL = ω × L", "f = XL / (2 × π × L)", "L = XL / ω", "XC = 1 / (ω × C)", "f = 1 / (2 × π × C × XC)", "C = 1 / (ω × XC)", "ω = 2 × π × f"]),

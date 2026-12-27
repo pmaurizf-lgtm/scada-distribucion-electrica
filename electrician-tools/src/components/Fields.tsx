@@ -12,6 +12,7 @@ export function NumberField({
   hint,
   choices: choiceOverride,
   field,
+  readOnly,
   onChange,
   onUnitChange,
 }: {
@@ -24,6 +25,7 @@ export function NumberField({
   hint?: string
   choices?: string[]
   field?: UnitField
+  readOnly?: boolean
   onChange: (value: string) => void
   onUnitChange?: (unit: string) => void
 }) {
@@ -44,6 +46,7 @@ export function NumberField({
           enterKeyHint="done"
           placeholder={placeholder}
           value={value}
+          readOnly={readOnly}
           onChange={(event) => onChange(event.target.value)}
         />
         {choices && selected ? (

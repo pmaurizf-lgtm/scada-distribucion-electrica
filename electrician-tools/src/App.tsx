@@ -20,6 +20,7 @@ import { AwgTable, SheetView } from "./components/SheetView"
 import { ReferenceView } from "./components/ReferenceView"
 import { referenceFor } from "./data/references"
 import { ConduitSheet, FuseSheet } from "./components/SpecialSheets"
+import { DesignCurrentScreen } from "./components/DesignCurrentScreen"
 import { ToolIcon } from "./components/ToolIcon"
 import { FORMULAS } from "./data/formulas"
 import { findItem, itemsFor, PRINCIPAL, MOTOR, CONVERSION, RESOURCES, PINOUTS, type CatalogItem, type SectionId } from "./data/catalog"
@@ -178,7 +179,8 @@ export function App() {
           {opened?.kind === "existing" && openId ? <Existing id={openId} /> : null}
           {opened?.kind === "calc" && openId === "tray" ? <ConduitSheet /> : null}
           {opened?.kind === "calc" && openId === "fuses" ? <FuseSheet /> : null}
-          {opened?.kind === "calc" && openId && openId !== "tray" && openId !== "fuses" ? <SheetView id={openId === "ctemp" && openSectionId === "principal" ? "cabletemp" : openId} /> : null}
+          {opened?.kind === "calc" && openId === "ib" ? <DesignCurrentScreen /> : null}
+          {opened?.kind === "calc" && openId && openId !== "tray" && openId !== "fuses" && openId !== "ib" ? <SheetView id={openId === "ctemp" && openSectionId === "principal" ? "cabletemp" : openId} /> : null}
           {opened?.kind === "ref" ? (
             <>
               {opened.notice && !(openId && referenceFor(openId)?.notice) ? (

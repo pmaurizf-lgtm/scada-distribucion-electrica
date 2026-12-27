@@ -706,6 +706,69 @@ export const EN: Record<string, string> = {
     "There is no cited reproduction of CEC Table 66 with the amperes of each size. NEC table values are not copied and amperes are not invented.",
   "Iz de conductor desnudo CEC": "CEC bare-conductor Iz",
   "; In entre la corriente de cálculo y la ampacidad": "; In between the design current and the ampacity",
+  Info: "Info",
+  Aceptar: "OK",
+  Añadir: "Add",
+  Modificar: "Modify",
+  Borrar: "Delete",
+  Guía: "Guide",
+  "Añadir carga": "Add load",
+  "Datos de la carga": "Load data",
+  "Tensión de funcionamiento": "Operating voltage",
+  "Factor de simultaneidad": "Simultaneity factor",
+  "La lista está vacía": "The list is empty",
+  'Presione el botón "+" y agregue la primera carga': 'Press the "+" button and add the first load',
+  "Sin calcular": "Not calculated",
+  "Nombre de la carga": "Load name",
+  Eficiencia: "Efficiency",
+  "Factor de utilización": "Utilization factor",
+  "Potencia efectiva": "Effective power",
+  "Suma de cargas": "Load sum",
+  Suma: "Sum",
+  "Tensión de línea": "Line voltage",
+  "Corriente a tomar en consideración para determinar las características de los elementos de un circuito.":
+    "Current to take into account when determining the characteristics of the elements of a circuit.",
+  "Tensión fase-fase / tensión fase-neutro.": "Phase-to-phase voltage / phase-to-neutral voltage.",
+  "Voltaje de línea (fase-fase).": "Line voltage (phase-to-phase).",
+  "Tensión entre fase y neutro.": "Voltage between phase and neutral.",
+  "Factor correctivo si las cargas no se utilizan al mismo tiempo. Valor entre 0 y 1.":
+    "Correction factor if the loads are not used at the same time. Value between 0 and 1.",
+  "Puede asignar un nombre a la carga para ubicarla fácilmente en la lista de cargas.":
+    "You can name the load so it is easy to find in the load list.",
+  "En corriente continua (CC), la corriente fluye desde el polo positivo al polo negativo de manera constante a lo largo del tiempo. La corriente alterna (CA), por otro lado, invierte su dirección y amplitud a lo largo del tiempo con una frecuencia constante. El sistema monofásico consta de dos conductores, uno activo (la fase) y otro con potencial cero (el neutro). El sistema bifásico consta de dos conductores de fase y en el sistema de tres conductores se distribuye también el conductor neutro. El sistema trifásico está formado por tres conductores de fase y en el sistema de cuatro hilos también se distribuye el conductor neutro.":
+    "In direct current (DC), current flows from the positive pole to the negative pole constantly over time. Alternating current (AC), on the other hand, reverses its direction and amplitude over time at a constant frequency. A single-phase system has two conductors, one live (the phase) and one at zero potential (the neutral). A two-phase system has two phase conductors, and in the three-conductor system the neutral is also distributed. A three-phase system has three phase conductors, and in the four-wire system the neutral is also distributed.",
+  "Potencia máxima absorbida por un dispositivo durante su funcionamiento.":
+    "Maximum power absorbed by a device during its operation.",
+  "Corriente máxima absorbida por un dispositivo durante su funcionamiento.":
+    "Maximum current absorbed by a device during its operation.",
+  "Relación entre la potencia activa y la potencia aparente. Cos φ (φ = ángulo de fase entre voltaje y corriente). Valor entre 0 y 1. Cuando no se dispone de los datos de placa, asumir un valor del factor de potencia de 0,9 es aceptable en la mayoría de los casos. Para cargas puramente resistivas (estufas eléctricas, hornos tradicionales, calentadores de agua), el cos φ es 1,0. En la electrónica moderna (PC, fuentes de alimentación conmutadas de calidad, controladores LED) a menudo se incluye un circuito PFC (Power Factor Correction) activo que eleva el factor de potencia entre 0,95 y 0,99. En electrodomésticos con motores pequeños (refrigeradores, ventiladores, lavadoras no inverter), el cos φ puede bajar entre 0,75 y 0,85.":
+    "Ratio of active power to apparent power. Cos φ (φ = phase angle between voltage and current). Value between 0 and 1. When nameplate data is not available, a power factor of 0.9 is acceptable in most cases. For purely resistive loads (electric heaters, traditional ovens, water heaters), cos φ is 1.0. Modern electronics (PCs, quality switched-mode supplies, LED drivers) often include an active PFC circuit that raises the power factor to between 0.95 and 0.99. In appliances with small motors (refrigerators, fans, non-inverter washing machines), cos φ can fall between 0.75 and 0.85.",
+  "Relación entre la potencia de salida del eje y la potencia de entrada eléctrica. La eficiencia del motor varía entre el 70 y el 96%. Modifique este valor solo en presencia de motores, en todos los demás casos deje el valor al 100%.":
+    "Ratio of shaft output power to electrical input power. Motor efficiency varies between 70 and 96%. Change this value only for motors; in every other case leave it at 100%.",
+  "Número de cargas conectadas a la misma línea.": "Number of loads connected to the same line.",
+  "Relación entre la potencia media absorbida por el usuario y su potencia nominal. Valor entre 0 y 1.":
+    "Ratio of the average power absorbed by the user to its rated power. Value between 0 and 1.",
+  "Potencia que se estima que será absorbida por las cargas teniendo en cuenta el factor de utilización.":
+    "Power expected to be absorbed by the loads, taking the utilization factor into account.",
+  "Esta ficha no tiene una fórmula citada para continua.": "This sheet has no cited formula for DC.",
+  "Faltan datos: cantidad y factor de utilización.": "Missing data: quantity and utilization factor.",
+  "La cantidad tiene que ser mayor que cero.": "Quantity must be greater than zero.",
+  "El factor de utilización tiene que estar entre 0 y 1.": "The utilization factor must be between 0 and 1.",
+  "Faltan datos: factor de potencia y eficiencia.": "Missing data: power factor and efficiency.",
+  "La eficiencia tiene que estar entre 0 y 1.": "Efficiency must be between 0 and 1.",
+  "Faltan datos: corriente.": "Missing data: current.",
+  "La corriente no puede ser negativa.": "Current cannot be negative.",
+  "Faltan datos: potencia o corriente.": "Missing data: power or current.",
+  "La potencia no puede ser negativa.": "Power cannot be negative.",
+  "Faltan datos: factor de simultaneidad.": "Missing data: simultaneity factor.",
+  "El factor de simultaneidad tiene que estar entre 0 y 1.": "The simultaneity factor must be between 0 and 1.",
+  "Corriente de empleo (A)": "Design current (A)",
+  "Intensidad de carga (A)": "Load current (A)",
+  "Potencia aparente (VA)": "Apparent power (VA)",
+  "Potencia activa (W)": "Active power (W)",
+  "Potencia reactiva (var)": "Reactive power (var)",
+  "Tensión [L-N] (V)": "Voltage [L-N] (V)",
+  "Tensión [L-L] (V)": "Voltage [L-L] (V)",
 }
 
 const PATTERNS: { re: RegExp; en: (m: RegExpMatchArray) => string }[] = [
@@ -793,6 +856,7 @@ const PATTERNS: { re: RegExp; en: (m: RegExpMatchArray) => string }[] = [
     en: (m) => `Allowable specific energy = k²S², with k = ${m[1]} from IEC 60364-4-43 and S of one conductor.`,
   },
   { re: /^(\d+) conductores en paralelo por fase\.$/, en: (m) => `${m[1]} conductors in parallel per phase.` },
+  { re: /^Carga #(\d+)$/, en: (m) => `Load #${m[1]}` },
 ]
 
 function translateExact(text: string): string {
