@@ -278,12 +278,24 @@ button { cursor: pointer; }
   margin: 0;
   padding: 6px;
   list-style: none;
-  max-height: min(420px, calc(100dvh - 340px));
-  overflow: auto;
+  max-height: min(420px, calc(100dvh - 340px - env(safe-area-inset-bottom)));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: var(--blue) var(--card-2);
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 12px;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+.pick-list::-webkit-scrollbar { width: 8px; }
+
+.pick-list::-webkit-scrollbar-thumb {
+  background: var(--blue);
+  border-radius: 8px;
 }
 
 .pick-list button {
