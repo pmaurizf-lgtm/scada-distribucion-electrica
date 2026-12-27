@@ -91,6 +91,7 @@ export type Spec = {
   placeholder?: string
   hint?: string
   options?: { value: string; label: string }[]
+  optionsFor?: (values: Bag) => { value: string; label: string }[]
   when?: (values: Bag) => boolean
 }
 
@@ -127,6 +128,7 @@ export function GenericForm({
   extra,
   sheetId,
   formulaStart,
+  normalize,
 }: {
   initial: Bag
   fields: Spec[]
@@ -135,6 +137,7 @@ export function GenericForm({
   extra?: (values: Bag) => ReactNode
   sheetId?: string
   formulaStart?: string
+  normalize?: (values: Bag) => Bag
 }) {
   const { t } = useLang()
   const [values, setValues] = useState<Bag>(initial)
@@ -142,7 +145,10 @@ export function GenericForm({
   const [chosen, setChosen] = useState<string | null>(null)
 
   function set(id: string, value: string) {
-    setValues((current) => ({ ...current, [id]: value }))
+    setValues((current) => {
+      const next = { ...current, [id]: value }
+      return normalize ? normalize(next) : next
+    })
     if (id === "system" || id === "sys" || id === "method") setChosen(null)
   }
 
@@ -175,20 +181,22 @@ export function GenericForm({
               id={field.id}
               label={field.label}
               value={values[field.id] ?? ""}
-              options={field.options ?? []}
+              options={field.optionsFor ? field.optionsFor(values) : field.options ?? []}
               onChange={(value) => set(field.id, value)}
             />
           )
         }
         if (field.kind === "sel") {
+          const options = field.optionsFor ? field.optionsFor(values) : field.options ?? []
+          const value = options.some((option) => option.value === values[field.id]) ? values[field.id] ?? "" : options[0]?.value ?? ""
           return (
             <SelectField
               key={field.id}
               id={field.id}
               label={field.label}
-              value={values[field.id] ?? ""}
-              options={field.options ?? []}
-              onChange={(value) => set(field.id, value)}
+              value={value}
+              options={options}
+              onChange={(next) => set(field.id, next)}
             />
           )
         }

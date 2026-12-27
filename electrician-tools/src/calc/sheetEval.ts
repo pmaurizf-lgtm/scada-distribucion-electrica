@@ -106,7 +106,7 @@ function evalNode(node: MathNode, values: SheetBag): number | null {
   }
   if (node.kind === "paren") return evalNode(node.inner, values)
   const items = node.items
-  if (items.length === 2 && items[0].kind === "text" && items[0].value === "−") {
+  if (items.length === 2 && items[0].kind === "text" && (items[0].value === "−" || items[0].value === "-")) {
     const inner = evalNode(items[1], values)
     return inner == null ? null : -inner
   }
@@ -119,7 +119,7 @@ function evalNode(node: MathNode, values: SheetBag): number | null {
   let op: string | null = null
   let pendingTimes = false
   for (const item of items) {
-    if (item.kind === "text" && (item.value === "+" || item.value === "−" || item.value === "×" || item.value === "≤" || item.value === "≥")) {
+    if (item.kind === "text" && (item.value === "+" || item.value === "−" || item.value === "-" || item.value === "×" || item.value === "≤" || item.value === "≥")) {
       op = item.value
       pendingTimes = item.value === "×"
       continue
@@ -131,7 +131,7 @@ function evalNode(node: MathNode, values: SheetBag): number | null {
       continue
     }
     if (op === "+" ) acc += value
-    else if (op === "−") acc -= value
+    else if (op === "−" || op === "-") acc -= value
     else if (op === "×" || pendingTimes || op == null) acc *= value
     else return null
     op = null
@@ -146,7 +146,7 @@ export function formulaNeeds(text: string): string[] {
   const names = new Set<string>()
   const walk = (node: MathNode) => {
     if (node.kind === "text") {
-      if (!/^[0-9.]+$/.test(node.value) && !["π", "e", "k", "+", "−", "×", "≤", "≥", "log10", "log92"].includes(node.value)) names.add(node.value)
+      if (!/^[0-9.]+$/.test(node.value) && !["π", "e", "k", "+", "-", "−", "×", "≤", "≥", "log10", "log92"].includes(node.value)) names.add(node.value)
       return
     }
     if (node.kind === "row") node.items.forEach(walk)

@@ -4,6 +4,7 @@ import { voltageDrop } from "../src/calc/linecalcs"
 import { withComplexVoltage } from "../src/calc/voltageWave"
 import { withComplexPower } from "../src/calc/powerWave"
 import { formulaOfSheet, formulasOfSheet, sheetBook } from "../src/data/sheetFormulas"
+import { methodsOfCurrent, methodsOfSheet } from "../src/calc/inputMethods"
 
 describe("formulario de las demás fichas", () => {
   it("tensión monofásica lista las once formas de la nota", () => {
@@ -143,6 +144,17 @@ describe("formulario de las demás fichas", () => {
       expect(out.status).toBe("ok")
       expect(out.lines[0]?.value).toBeCloseTo(item.expect, 5)
     }
+  })
+
+  it("cada fórmula de resistencia e impedancia tiene un método con sus magnitudes", () => {
+    const resistance = methodsOfSheet("resistance", "1")
+    expect(resistance.some((method) => method.label === "Tensión / Corriente" && method.cos && method.fields.join() === "u,i")).toBe(true)
+    expect(resistance.some((method) => method.label === "Impedancia" && method.cos)).toBe(true)
+    const impedance = methodsOfSheet("impedance", "1")
+    expect(impedance.some((method) => method.label === "Tensión / Corriente" && !method.cos)).toBe(true)
+    expect(methodsOfCurrent("1").length).toBeGreaterThan(3)
+    expect(methodsOfSheet("pf", "1")).toHaveLength(8)
+    expect(methodsOfSheet("voltage", "dc").every((method) => !method.cos)).toBe(true)
   })
 
   it("la caída de 230 V, 100 W y 10 m sigue en 405,77 mV", () => {

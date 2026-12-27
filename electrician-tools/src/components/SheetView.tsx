@@ -74,7 +74,7 @@ import { chosenEval } from "../calc/sheetEval"
 import { GenericForm, type Spec } from "./controls"
 
 const SYS: Spec = {
-  kind: "seg",
+  kind: "sel",
   id: "sys",
   label: "Tipo de corriente",
   options: [
@@ -134,14 +134,79 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
     }
   }
   if (id === "ib" || id === "mi") {
+    const methods = id === "mi"
+      ? [
+          { value: "p", label: "Potencia activa" },
+          { value: "s", label: "Potencia aparente" },
+        ]
+      : [
+          { value: "p", label: "Potencia activa" },
+          { value: "s", label: "Potencia aparente" },
+          { value: "ib", label: "Suma de corrientes" },
+        ]
+    const method = (v: Bag) => (methods.some((item) => item.value === v.method) ? v.method : "p")
     return {
-      initial: { sys: "3", p: "", s: "", u: "", cos: "0,85", eta: "0,9", fc: "1", ku: "1", qty: "1", iload: "" },
-      fields: [SYS, { ...num("p", "P", "W"), power: "active" }, { ...num("s", "S", "VA"), power: "apparent" }, num("u", "Tensión", "V"), pf("cos", "cos φ"), num("eta", "η"), num("fc", "Fc"), num("ku", "Ku"), num("qty", "n"), num("iload", "I de carga", "A")],
-      run: id === "mi" ? motorCurrent : designCurrent,
+      initial: { sys: "3", method: "p", p: "", s: "", u: "", cos: "0,85", eta: "0,9", fc: "1", ku: "1", qty: "1", iload: "" },
+      fields: [
+        { kind: "sel", id: "method", label: "Método", options: methods },
+        { ...SYS, when: (v) => method(v) !== "ib" },
+        { ...num("p", "P", "W"), power: "active", when: (v) => method(v) === "p" },
+        { ...num("s", "S", "VA"), power: "apparent", when: (v) => method(v) === "s" },
+        { ...num("u", "Tensión", "V"), when: (v) => method(v) !== "ib" },
+        { ...pf("cos", "cos φ"), when: (v) => method(v) === "p" },
+        { ...num("eta", "η"), when: (v) => method(v) === "p" },
+        { ...num("fc", "Fc"), when: (v) => method(v) === "ib" },
+        { ...num("ku", "Ku"), when: (v) => method(v) === "ib" },
+        { ...num("qty", "n"), when: (v) => method(v) === "ib" },
+        { ...num("iload", "I de carga", "A"), when: (v) => method(v) === "ib" },
+      ],
+      run: (v) => {
+        const chosen = method(v)
+        const bag = { ...v, p: chosen === "p" ? v.p : "", s: chosen === "s" ? v.s : "", fc: chosen === "ib" ? v.fc : "", ku: chosen === "ib" ? v.ku : "", qty: chosen === "ib" ? v.qty : "", iload: chosen === "ib" ? v.iload : "" }
+        return id === "mi" ? motorCurrent(bag) : designCurrent(bag)
+      },
     }
   }
-  if (id === "reactance") return { initial: { f: "50", l: "", c: "", xl: "", xc: "" }, fields: [num("f", "f", "Hz"), num("l", "L", "H"), num("c", "C", "F"), num("xl", "XL", "Ω"), num("xc", "XC", "Ω")], run: reactance }
-  if (id === "zrx") return { initial: { r: "", x: "", xl: "", xc: "" }, fields: [num("r", "R", "Ω"), num("x", "X", "Ω"), num("xl", "XL", "Ω"), num("xc", "XC", "Ω")], run: impedanceRx }
+  if (id === "reactance") {
+    const methods = [
+      { value: "fl", label: "Frecuencia / Inductancia", fields: ["f", "l"] },
+      { value: "fc", label: "Frecuencia / Capacidad", fields: ["f", "c"] },
+      { value: "xll", label: "Reactancia inductiva / Inductancia", fields: ["xl", "l"] },
+      { value: "xcc", label: "Reactancia capacitiva / Capacidad", fields: ["xc", "c"] },
+      { value: "fxl", label: "Frecuencia / Reactancia inductiva", fields: ["f", "xl"] },
+      { value: "fxc", label: "Frecuencia / Reactancia capacitiva", fields: ["f", "xc"] },
+    ]
+    const method = (v: Bag) => methods.find((item) => item.value === v.method) ?? methods[0]
+    return {
+      initial: { method: "fl", f: "50", l: "", c: "", xl: "", xc: "" },
+      fields: [
+        { kind: "sel", id: "method", label: "Método", options: methods.map((item) => ({ value: item.value, label: item.label })) },
+        { ...num("f", "f", "Hz"), when: (v) => method(v).fields.includes("f") },
+        { ...num("l", "L", "H"), when: (v) => method(v).fields.includes("l") },
+        { ...num("c", "C", "F"), when: (v) => method(v).fields.includes("c") },
+        { ...num("xl", "XL", "Ω"), when: (v) => method(v).fields.includes("xl") },
+        { ...num("xc", "XC", "Ω"), when: (v) => method(v).fields.includes("xc") },
+      ],
+      run: (v) => {
+        const keep = new Set(method(v).fields)
+        return reactance({ f: keep.has("f") ? v.f : "", l: keep.has("l") ? v.l : "", c: keep.has("c") ? v.c : "", xl: keep.has("xl") ? v.xl : "", xc: keep.has("xc") ? v.xc : "" })
+      },
+    }
+  }
+  if (id === "zrx") {
+    const method = (v: Bag) => (v.method === "xlxc" ? "xlxc" : "x")
+    return {
+      initial: { method: "x", r: "", x: "", xl: "", xc: "" },
+      fields: [
+        { kind: "sel", id: "method", label: "Método", options: [{ value: "x", label: "Resistencia / Reactancia" }, { value: "xlxc", label: "Resistencia / Reactancia inductiva / Reactancia capacitiva" }] },
+        num("r", "R", "Ω"),
+        { ...num("x", "X", "Ω"), when: (v) => method(v) === "x" },
+        { ...num("xl", "XL", "Ω"), when: (v) => method(v) === "xlxc" },
+        { ...num("xc", "XC", "Ω"), when: (v) => method(v) === "xlxc" },
+      ],
+      run: (v) => impedanceRx(method(v) === "x" ? { ...v, xl: "", xc: "" } : { ...v, x: "" }),
+    }
+  }
   if (id === "pfc") {
     return {
       initial: { p: "", u: "400", f: "50", cos1: "0,8", cos2: "0,95", conn: "y" },
@@ -216,7 +281,29 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
   if (id === "zener") return { initial: { uin: "", uz: "", a: "" }, fields: [num("uin", "Uin", "V"), num("uz", "Uz", "V"), num("a", "A", "A")], run: zener }
   if (id === "rdrop" || id === "led") return { initial: { uin: "", uout: "", a: "" }, fields: [num("uin", "Uin", "V"), num("uout", id === "led" ? "Tensión del LED" : "Uout", "V"), num("a", "A", "A")], run: dropResistor }
   if (id === "batt") return { initial: { c: "", i: "", k: "1,2" }, fields: [num("c", "C", "Ah"), num("i", "I", "A"), num("k", "k")], run: batteryLife }
-  if (id === "xfmr") return { initial: { up: "", us: "", np: "", ns: "" }, fields: [num("up", "Up", "V"), num("us", "Us", "V"), num("np", "Np"), num("ns", "Ns")], run: transformerTurns }
+  if (id === "xfmr") {
+    const methods = [
+      { value: "us", label: "Tensión primaria / Espiras", fields: ["up", "np", "ns"] },
+      { value: "up", label: "Tensión secundaria / Espiras", fields: ["us", "np", "ns"] },
+      { value: "ns", label: "Tensiones / Espiras primarias", fields: ["up", "us", "np"] },
+      { value: "np", label: "Tensiones / Espiras secundarias", fields: ["up", "us", "ns"] },
+    ]
+    const method = (v: Bag) => methods.find((item) => item.value === v.method) ?? methods[0]
+    return {
+      initial: { method: "us", up: "", us: "", np: "", ns: "" },
+      fields: [
+        { kind: "sel", id: "method", label: "Método", options: methods.map((item) => ({ value: item.value, label: item.label })) },
+        { ...num("up", "Up", "V"), when: (v) => method(v).fields.includes("up") },
+        { ...num("us", "Us", "V"), when: (v) => method(v).fields.includes("us") },
+        { ...num("np", "Np"), when: (v) => method(v).fields.includes("np") },
+        { ...num("ns", "Ns"), when: (v) => method(v).fields.includes("ns") },
+      ],
+      run: (v) => {
+        const keep = new Set(method(v).fields)
+        return transformerTurns({ up: keep.has("up") ? v.up : "", us: keep.has("us") ? v.us : "", np: keep.has("np") ? v.np : "", ns: keep.has("ns") ? v.ns : "" })
+      },
+    }
+  }
   if (id === "ant") return { initial: { k: "0,95", f: "" }, fields: [num("k", "k"), num("f", "f", "kHz")], run: antenna }
   if (id === "sensor") {
     return {
@@ -239,26 +326,38 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
       run: surgeRisk,
     }
   }
-  if (id === "mp") return { initial: { sys: "3", u: "", i: "", cos: "0,85", eta: "0,9" }, fields: [SYS, num("u", "U", "V"), num("i", "I", "A"), pf("cos", "cos φ"), num("eta", "η")], run: motorPower }
+  if (id === "mp") return { initial: { sys: "3", u: "", i: "", cos: "0,85", eta: "0,9" }, fields: [SYS, num("u", "U", "V"), num("i", "I", "A"), { ...pf("cos", "cos φ"), when: (v) => v.sys !== "dc" }, num("eta", "η")], run: motorPower }
   if (id === "mu") return { initial: { sys: "3", p: "", i: "", cos: "0,85", eta: "0,9" }, fields: [SYS, { ...num("p", "P", "W"), power: "active" }, num("i", "I", "A"), pf("cos", "cos φ"), num("eta", "η")], run: motorVoltage }
   if (id === "mpf") return { initial: { sys: "3", p: "", u: "", i: "", eta: "0,9" }, fields: [SYS, { ...num("p", "P", "W"), power: "active" }, num("u", "U", "V"), num("i", "I", "A"), num("eta", "η")], run: motorPf }
-  if (id === "meta") return { initial: { sys: "3", p: "", u: "", i: "", cos: "0,85" }, fields: [SYS, { ...num("p", "P", "W"), power: "active" }, num("u", "U", "V"), num("i", "I", "A"), pf("cos", "cos φ")], run: motorEfficiency }
+  if (id === "meta") return { initial: { sys: "3", p: "", u: "", i: "", cos: "0,85" }, fields: [SYS, { ...num("p", "P", "W"), power: "active" }, num("u", "U", "V"), num("i", "I", "A"), { ...pf("cos", "cos φ"), when: (v) => v.sys !== "dc" }], run: motorEfficiency }
   if (id === "m31") return { initial: { p: "", f: "50", u: "230" }, fields: [{ ...num("p", "P", "W"), power: "active" }, num("f", "f", "Hz"), num("u", "U0", "V")], run: motorToSingle }
   if (id === "mrun") return { initial: { p: "", eta: "80", f: "50", u: "230" }, fields: [{ ...num("p", "P", "W"), power: "active" }, num("eta", "η", "%"), num("f", "f", "Hz"), num("u", "U0", "V")], run: runCapacitor }
   if (id === "mspd") return { initial: { f: "50", p: "2", s: "0,04" }, fields: [num("f", "f", "Hz"), num("p", "Pares de polos"), num("s", "s")], run: motorSpeed }
   if (id === "mslip") return { initial: { ns: "", nr: "" }, fields: [num("ns", "Ns", "rpm"), num("nr", "Nr", "rpm")], run: motorSlip }
-  if (id === "mtq") return { initial: { rpm: "", p: "", nm: "" }, fields: [num("rpm", "RPM"), { ...num("p", "P", "W"), power: "active" }, num("nm", "Par", "N·m")], run: motorTorque }
+  if (id === "mtq") {
+    const method = (v: Bag) => (v.method === "nm" ? "nm" : "p")
+    return {
+      initial: { method: "p", rpm: "", p: "", nm: "" },
+      fields: [
+        { kind: "sel", id: "method", label: "Método", options: [{ value: "p", label: "Potencia" }, { value: "nm", label: "Par" }] },
+        num("rpm", "RPM"),
+        { ...num("p", "P", "W"), power: "active", when: (v) => method(v) === "p" },
+        { ...num("nm", "Par", "N·m"), when: (v) => method(v) === "nm" },
+      ],
+      run: (v) => motorTorque(method(v) === "p" ? { ...v, nm: "" } : { ...v, p: "" }),
+    }
+  }
   if (id === "yd") {
     return {
       initial: { dir: "dy", rab: "", rbc: "", rac: "", ra: "", rb: "", rc: "" },
       fields: [
         { kind: "seg", id: "dir", label: "Sentido", options: [{ value: "dy", label: "Δ → Y" }, { value: "yd", label: "Y → Δ" }] },
-        num("rab", "Rab", "Ω"),
-        num("rbc", "Rbc", "Ω"),
-        num("rac", "Rac", "Ω"),
-        num("ra", "Ra", "Ω"),
-        num("rb", "Rb", "Ω"),
-        num("rc", "Rc", "Ω"),
+        { ...num("rab", "Rab", "Ω"), when: (v) => v.dir !== "yd" },
+        { ...num("rbc", "Rbc", "Ω"), when: (v) => v.dir !== "yd" },
+        { ...num("rac", "Rac", "Ω"), when: (v) => v.dir !== "yd" },
+        { ...num("ra", "Ra", "Ω"), when: (v) => v.dir === "yd" },
+        { ...num("rb", "Rb", "Ω"), when: (v) => v.dir === "yd" },
+        { ...num("rc", "Rc", "Ω"), when: (v) => v.dir === "yd" },
       ],
       run: starDelta,
     }
@@ -310,32 +409,49 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
   }
   if (id === "cah") {
     return {
-      initial: { c: "", e: "", u: "" },
-      fields: [num("c", "C", "Ah"), num("e", "E", "kWh"), num("u", "U", "V")],
+      initial: { method: "c", c: "", e: "", u: "" },
+      fields: [
+        { kind: "sel", id: "method", label: "Método", options: [{ value: "c", label: "Capacidad" }, { value: "e", label: "Energía" }] },
+        { ...num("c", "C", "Ah"), when: (v) => v.method !== "e" },
+        { ...num("e", "E", "kWh"), when: (v) => v.method === "e" },
+        num("u", "U", "V"),
+      ],
       run: (v) => {
         const u = parseNum(v.u)
         const c = parseNum(v.c)
         const e = parseNum(v.e)
         if (u == null || !(u > 0)) return missing("Faltan datos: tensión.", "E = (C × U) / 1000")
-        if (c != null) return done("E = (C × U) / 1000", [{ label: "Energía", value: ahToKwh(c, u), unit: "kWh", primary: true }])
-        if (e != null) return done("C = (E × 1000) / U", [{ label: "Capacidad", value: kwhToAh(e, u), unit: "Ah", primary: true }])
-        return missing("Faltan datos: Ah o kWh.", "E = (C × U) / 1000")
+        if (v.method === "e") {
+          if (e == null) return missing("Faltan datos: kWh.", "C = (E × 1000) / U")
+          return done("C = (E × 1000) / U", [{ label: "Capacidad", value: kwhToAh(e, u), unit: "Ah", primary: true }])
+        }
+        if (c == null) return missing("Faltan datos: Ah.", "E = (C × U) / 1000")
+        return done("E = (C × U) / 1000", [{ label: "Energía", value: ahToKwh(c, u), unit: "kWh", primary: true }])
       },
     }
   }
   if (id === "cvar") {
     return {
-      initial: { q: "", c: "", u: "", f: "50" },
-      fields: [{ ...num("q", "Q", "var"), power: "reactive" }, num("c", "C", "µF"), num("u", "U", "V"), num("f", "f", "Hz")],
+      initial: { method: "q", q: "", c: "", u: "", f: "50" },
+      fields: [
+        { kind: "sel", id: "method", label: "Método", options: [{ value: "q", label: "Potencia reactiva" }, { value: "c", label: "Capacidad" }] },
+        { ...num("q", "Q", "var"), power: "reactive", when: (v) => v.method !== "c" },
+        { ...num("c", "C", "µF"), when: (v) => v.method === "c" },
+        num("u", "U", "V"),
+        num("f", "f", "Hz"),
+      ],
       run: (v) => {
         const u = parseNum(v.u)
         const f = parseNum(v.f)
         const q = parseNum(v.q)
         const c = parseNum(v.c)
         if (u == null || f == null || !(u > 0) || !(f > 0)) return missing("Faltan datos: tensión y frecuencia.", "Qc = Qr / (2 π f U²)")
-        if (q != null) return done("Qc = Qr / (2 × π × f × U²)", [{ label: "Capacidad", value: varToUf(q, u, f), unit: "µF", primary: true }])
-        if (c != null) return done("Qr = Qc × 2 × π × f × U²", [{ label: "Potencia reactiva", value: ufToVar(c, u, f), unit: "var", primary: true }])
-        return missing("Faltan datos: var o µF.", "Qc = Qr / (2 π f U²)")
+        if (v.method === "c") {
+          if (c == null) return missing("Faltan datos: µF.", "Qr = Qc × 2 × π × f × U²")
+          return done("Qr = Qc × 2 × π × f × U²", [{ label: "Potencia reactiva", value: ufToVar(c, u, f), unit: "var", primary: true }])
+        }
+        if (q == null) return missing("Faltan datos: var.", "Qc = Qr / (2 π f U²)")
+        return done("Qc = Qr / (2 × π × f × U²)", [{ label: "Capacidad", value: varToUf(q, u, f), unit: "µF", primary: true }])
       },
     }
   }
@@ -395,7 +511,7 @@ function sheet(id: string): { initial: Bag; fields: Spec[]; run: (v: Bag) => Out
     return {
       initial: { sys: "1", u: "115", hp: "1/6" },
       fields: [
-        { kind: "seg", id: "sys", label: "Tipo de corriente", options: [{ value: "1", label: "Alterna monofásica" }, { value: "3", label: "Alterna trifásica" }] },
+        { kind: "sel", id: "sys", label: "Tipo de corriente", options: [{ value: "1", label: "Alterna monofásica" }, { value: "3", label: "Alterna trifásica" }] },
         num("u", "Tensión", "V"),
         { kind: "sel", id: "hp", label: "Potencia", options: ["1/6", "1/4", "1/3", "1/2", "3/4", "1", "1.5", "2", "3", "5", "7.5", "10", "15", "20", "25", "30", "40", "50", "60", "75", "100", "125", "150", "200", "250", "300", "350", "400", "450", "500"].map((hp) => ({ value: hp, label: `${hp} HP` })) },
       ],

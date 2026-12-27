@@ -37,7 +37,8 @@ import { formulasOfSheet } from "../data/sheetFormulas"
 import { evalFormula, formulaReady as sheetFormulaReady } from "../calc/sheetEval"
 import { withComplexVoltage } from "../calc/voltageWave"
 import { withComplexPower } from "../calc/powerWave"
-import { CodeTabs, GenericForm, type Bag, type Spec } from "./controls"
+import { currentMethods, methodOf, sheetMethods, type InputMethod } from "../calc/inputMethods"
+import { CodeTabs, GenericForm, SelectField, type Bag, type Spec } from "./controls"
 import { CurrentFormulaSheet } from "./CurrentFormulaSheet"
 import { NumberField, SegmentField } from "./Fields"
 import { OutcomeBody } from "./ResultPanel"
@@ -48,7 +49,7 @@ function TypesHint() {
 }
 
 const SYSTEM: Spec = {
-  kind: "seg",
+  kind: "sel",
   id: "system",
   label: "Tipo de corriente",
   options: [
@@ -783,26 +784,28 @@ export function DropScreen() {
   )
 }
 
+const MODE: Spec = {
+  kind: "seg",
+  id: "mode",
+  label: "Cos φ",
+  options: [
+    { value: "lag", label: "Atraso" },
+    { value: "lead", label: "Adelanto" },
+    { value: "fixed", label: "Valor fijo" },
+  ],
+}
+
 const CURRENT_FIELDS: Spec[] = [
+  methodSpec(currentMethods),
   SYSTEM,
-  { kind: "num", id: "u", label: "Tensión", unit: "V", placeholder: "230" },
-  { kind: "num", id: "p", label: "Potencia", unit: "W", placeholder: "2000", power: "active" },
-  { kind: "num", id: "s", label: "Potencia aparente", unit: "VA", placeholder: "2300", power: "apparent", when: (v) => v.system !== "dc" },
-  { kind: "num", id: "q", label: "Potencia reactiva", unit: "var", placeholder: "1000", power: "reactive", when: (v) => v.system !== "dc" },
-  { kind: "num", id: "r", label: "Resistencia", unit: "Ω", placeholder: "10" },
-  { kind: "num", id: "z", label: "Impedancia", unit: "Ω", placeholder: "10", when: (v) => v.system !== "dc" },
-  {
-    kind: "seg",
-    id: "mode",
-    label: "Cos φ",
-    when: (v) => v.system !== "dc",
-    options: [
-      { value: "lag", label: "Atraso" },
-      { value: "lead", label: "Adelanto" },
-      { value: "fixed", label: "Valor fijo" },
-    ],
-  },
-  { ...COS, label: "Valor de cos φ", when: (v) => v.system !== "dc" },
+  { kind: "num", id: "u", label: "Tensión", unit: "V", placeholder: "230", when: usesMethodField(currentMethods, "u") },
+  { kind: "num", id: "p", label: "Potencia", unit: "W", placeholder: "2000", power: "active", when: usesMethodField(currentMethods, "p") },
+  { kind: "num", id: "s", label: "Potencia aparente", unit: "VA", placeholder: "2300", power: "apparent", when: usesMethodField(currentMethods, "s") },
+  { kind: "num", id: "q", label: "Potencia reactiva", unit: "var", placeholder: "1000", power: "reactive", when: usesMethodField(currentMethods, "q") },
+  { kind: "num", id: "r", label: "Resistencia", unit: "Ω", placeholder: "10", when: usesMethodField(currentMethods, "r") },
+  { kind: "num", id: "z", label: "Impedancia", unit: "Ω", placeholder: "10", when: usesMethodField(currentMethods, "z") },
+  { ...MODE, when: usesMethodField(currentMethods, "mode") },
+  { ...COS, label: "Valor de cos φ", when: usesMethodField(currentMethods, "cos") },
 ]
 
 function currentInputs(v: Bag): CurrentInputs {
@@ -819,7 +822,7 @@ function currentInputs(v: Bag): CurrentInputs {
 
 export function CurrentScreen() {
   const { t } = useLang()
-  const [values, setValues] = useState<Bag>({ system: "1", u: "", p: "", s: "", q: "", r: "", z: "", cos: "0,9", mode: "lag" })
+  const [values, setValues] = useState<Bag>({ system: "1", method: "", u: "", p: "", s: "", q: "", r: "", z: "", cos: "0,9", mode: "lag" })
   const [chosen, setChosen] = useState<string | null>(null)
   const [usedFormula, setUsedFormula] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
@@ -827,15 +830,18 @@ export function CurrentScreen() {
   const system = systemOf(values.system)
 
   function set(id: string, value: string) {
-    setValues((current) => ({ ...current, [id]: value }))
-    if (id === "system") {
+    setValues((current) => normalizeMethod(currentMethods)({ ...current, [id]: value }))
+    if (id === "system" || id === "method") {
       setChosen(null)
       setUsedFormula(null)
     }
   }
 
   function converted(): { ok: true; values: Bag } | { ok: false; message: string } {
-    return applyUnits(CURRENT_FIELDS, values)
+    return applyUnits(
+      CURRENT_FIELDS.filter((field) => !field.when || field.when(values)),
+      values,
+    )
   }
 
   function readyValues(): CurrentInputs {
@@ -850,9 +856,11 @@ export function CurrentScreen() {
       setOutcome(invalid(ready.message, ""))
       return
     }
-    const inputs = currentInputs(ready.values)
+    const bag = bagOfMethod(currentMethods, ready.values)
+    const inputs = currentInputs(bag)
+    const method = methodOf(currentMethods(bag), bag)
     const usable = formulasOf(system).filter((formula) => formulaReady(formula, inputs, system))
-    const formulaId = chosen && usable.some((formula) => formula.id === chosen) ? chosen : usable[0]?.id
+    const formulaId = chosen && usable.some((formula) => formula.id === chosen) ? chosen : method?.formulaId && usable.some((formula) => formula.id === method.formulaId) ? method.formulaId : usable[0]?.id
     if (!formulaId) {
       setUsedFormula(null)
       setOutcome(missing("Faltan datos para una fórmula de este tipo de corriente.", "I"))
@@ -860,7 +868,7 @@ export function CurrentScreen() {
     }
     setChosen(formulaId)
     setUsedFormula(formulaId)
-    const lead = ready.values.mode === "lead" || ready.values.mode === "fixed" ? ready.values.mode : "lag"
+    const lead = bag.mode === "lead" || bag.mode === "fixed" ? bag.mode : "lag"
     setOutcome(currentFromFormula({ system, formulaId, values: inputs, lead }))
   }
 
@@ -900,6 +908,20 @@ export function CurrentScreen() {
               />
             )
           }
+          if (field.kind === "sel") {
+            const options = field.optionsFor ? field.optionsFor(values) : field.options ?? []
+            const value = options.some((option) => option.value === values[field.id]) ? values[field.id] ?? "" : options[0]?.value ?? ""
+            return (
+              <SelectField
+                key={field.id}
+                id={field.id}
+                label={field.label}
+                value={value}
+                options={options}
+                onChange={(next) => set(field.id, next)}
+              />
+            )
+          }
           return (
             <NumberField
               key={field.id}
@@ -932,55 +954,107 @@ const Q_Q: Spec = { kind: "num", id: "q", label: "Potencia reactiva", unit: "var
 const Q_R: Spec = { kind: "num", id: "r", label: "Resistencia", unit: "Ω", placeholder: "10" }
 const Q_Z: Spec = { kind: "num", id: "z", label: "Impedancia", unit: "Ω", placeholder: "10", when: (v) => v.system !== "dc" }
 
-function runQuantity(sheetId: string, v: Bag, chosen?: string | null): Outcome {
-  const system = systemOf(v.system)
-  const formulas = formulasOfSheet(sheetId, system).filter((formula) => formula.rel === "=")
-  const usable = formulas.filter((formula) => sheetFormulaReady(formula.text, v))
-  const formulaId = chosen && usable.some((formula) => formula.id === chosen) ? chosen : usable[0]?.id
-  const formula = formulas.find((item) => item.id === formulaId)
-  if (!formula) return missing("Faltan datos para una fórmula de este tipo de corriente.", sheetId)
-  const out = evalFormula(formula.text, v, formula.resultLabel ?? "Resultado", formula.resultUnit ?? "")
-  return out
+function methodSpec(methodsOf: (values: Bag) => InputMethod[]): Spec {
+  return {
+    kind: "sel",
+    id: "method",
+    label: "Método",
+    optionsFor: (values) => methodsOf(values).map((method) => ({ value: method.id, label: method.label })),
+    when: (values) => methodsOf(values).length > 0,
+  }
+}
+
+function usesMethodField(methodsOf: (values: Bag) => InputMethod[], id: string) {
+  return (values: Bag) => {
+    const method = methodOf(methodsOf(values), values)
+    if (!method) return false
+    if (id === "cos" || id === "mode") return method.cos && values.system !== "dc" && values.sys !== "dc"
+    return method.fields.includes(id)
+  }
+}
+
+function normalizeMethod(methodsOf: (values: Bag) => InputMethod[]) {
+  return (values: Bag): Bag => {
+    const method = methodOf(methodsOf(values), values)
+    if (!method || values.method === method.id) return values
+    return { ...values, method: method.id }
+  }
+}
+
+function bagOfMethod(methodsOf: (values: Bag) => InputMethod[], values: Bag): Bag {
+  const method = methodOf(methodsOf(values), values)
+  if (!method) return values
+  const kept = new Set(["system", "sys", "method", "mode", ...(method.cos ? ["cos", "cos__u"] : []), ...method.fields, ...method.fields.map((id) => `${id}__u`)])
+  const bag: Bag = {}
+  for (const [key, value] of Object.entries(values)) {
+    if (kept.has(key)) bag[key] = value
+  }
+  return bag
+}
+
+function runSheetMethod(sheetId: string, values: Bag, chosen?: string | null): Outcome {
+  const methodsOf = (bag: Bag) => sheetMethods(sheetId, bag)
+  const bag = bagOfMethod(methodsOf, values)
+  const method = methodOf(methodsOf(bag), bag)
+  if (!method) return missing("Faltan datos para una fórmula de este tipo de corriente.", sheetId)
+  if (chosen) {
+    const picked = formulasOfSheet(sheetId, systemOf(bag.system)).find((item) => item.id === chosen)
+    if (picked && sheetFormulaReady(picked.text, bag)) {
+      return evalFormula(picked.text, bag, picked.resultLabel ?? "Resultado", picked.resultUnit ?? "")
+    }
+  }
+  return evalFormula(method.formula, bag, formulasOfSheet(sheetId, systemOf(bag.system)).find((item) => item.id === method.formulaId)?.resultLabel ?? "Resultado", formulasOfSheet(sheetId, systemOf(bag.system)).find((item) => item.id === method.formulaId)?.resultUnit ?? "")
 }
 
 
-function QuantityScreen({ sheetId, fields, initial }: { sheetId: string; fields: Spec[]; initial: Bag }) {
-  return <GenericForm sheetId={sheetId} initial={initial} fields={fields} run={(v, chosen) => runQuantity(sheetId, v, chosen)} />
+
+function quantityFields(sheetId: string, extras: Spec[]): Spec[] {
+  const methodsOf = (values: Bag) => sheetMethods(sheetId, values)
+  return [
+    methodSpec(methodsOf),
+    SYSTEM,
+    { ...Q_U, when: usesMethodField(methodsOf, "u") },
+    { ...Q_I, when: usesMethodField(methodsOf, "i") },
+    { ...Q_P, when: usesMethodField(methodsOf, "p") },
+    { ...Q_S, when: usesMethodField(methodsOf, "s") },
+    { ...Q_Q, when: usesMethodField(methodsOf, "q") },
+    { ...Q_R, when: usesMethodField(methodsOf, "r") },
+    { ...Q_Z, when: usesMethodField(methodsOf, "z") },
+    ...extras.map((field) => ({ ...field, when: usesMethodField(methodsOf, field.id) })),
+  ]
 }
 
 export function VoltageScreen() {
+  const methodsOf = (values: Bag) => sheetMethods("voltage", values)
   return (
     <GenericForm
       sheetId="voltage"
-      initial={{ system: "1", i: "", p: "", s: "", q: "", r: "", z: "", cos: "0,9", mode: "lag" }}
-      fields={[
-        SYSTEM,
-        Q_I,
-        Q_P,
-        Q_S,
-        Q_Q,
-        Q_R,
-        Q_Z,
-        {
-          kind: "seg",
-          id: "mode",
-          label: "Cos φ",
-          when: (v) => v.system !== "dc",
-          options: [
-            { value: "lag", label: "Atraso" },
-            { value: "lead", label: "Adelanto" },
-            { value: "fixed", label: "Valor fijo" },
-          ],
-        },
-        { ...COS, label: "Valor de cos φ" },
-      ]}
-      run={(v, chosen) => withComplexVoltage(runQuantity("voltage", v, chosen), v, chosen)}
+      initial={{ system: "1", method: "", i: "", p: "", s: "", q: "", r: "", z: "", cos: "0,9", mode: "lag" }}
+      fields={quantityFields("voltage", [MODE, { ...COS, label: "Valor de cos φ" }])}
+      normalize={normalizeMethod(methodsOf)}
+      run={(v, chosen) => {
+        const bag = bagOfMethod(methodsOf, v)
+        const out = runSheetMethod("voltage", v, chosen)
+        const formulaId = chosen && formulasOfSheet("voltage", systemOf(bag.system)).some((item) => item.id === chosen)
+          ? chosen
+          : methodOf(methodsOf(bag), bag)?.formulaId
+        return withComplexVoltage(out, bag, formulaId)
+      }}
     />
   )
 }
 
 export function ActiveScreen() {
-  return <QuantityScreen sheetId="active" initial={{ system: "1", u: "", i: "", s: "", q: "", r: "", z: "", cos: "0,9" }} fields={[SYSTEM, Q_U, Q_I, Q_S, Q_Q, Q_R, Q_Z, { ...COS, label: "Cos φ" }]} />
+  const methodsOf = (values: Bag) => sheetMethods("active", values)
+  return (
+    <GenericForm
+      sheetId="active"
+      initial={{ system: "1", method: "", u: "", i: "", s: "", q: "", r: "", z: "", cos: "0,9" }}
+      fields={quantityFields("active", [{ ...COS, label: "Cos φ" }])}
+      normalize={normalizeMethod(methodsOf)}
+      run={(v, chosen) => runSheetMethod("active", v, chosen)}
+    />
+  )
 }
 
 const POWER_MODE: Spec = {
@@ -996,23 +1070,27 @@ const POWER_MODE: Spec = {
 }
 
 export function ApparentScreen() {
+  const methodsOf = (values: Bag) => sheetMethods("apparent", values)
   return (
     <GenericForm
       sheetId="apparent"
-      initial={{ system: "1", u: "", i: "", p: "", q: "", r: "", z: "", cos: "0,9", mode: "lag" }}
-      fields={[SYSTEM, Q_U, Q_I, Q_P, Q_Q, Q_R, Q_Z, POWER_MODE, { ...COS, label: "Valor de cos φ" }]}
-      run={(v, chosen) => withComplexPower("apparent", runQuantity("apparent", v, chosen), v)}
+      initial={{ system: "1", method: "", u: "", i: "", p: "", q: "", r: "", z: "", cos: "0,9", mode: "lag" }}
+      fields={quantityFields("apparent", [POWER_MODE, { ...COS, label: "Valor de cos φ" }])}
+      normalize={normalizeMethod(methodsOf)}
+      run={(v, chosen) => withComplexPower("apparent", runSheetMethod("apparent", v, chosen), bagOfMethod(methodsOf, v))}
     />
   )
 }
 
 export function ReactiveScreen() {
+  const methodsOf = (values: Bag) => sheetMethods("reactive", values)
   return (
     <GenericForm
       sheetId="reactive"
-      initial={{ system: "1", u: "", i: "", p: "", s: "", r: "", z: "", cos: "0,9", mode: "lag" }}
-      fields={[SYSTEM, Q_U, Q_I, Q_P, Q_S, Q_R, Q_Z, POWER_MODE, { ...COS, label: "Valor de cos φ" }]}
-      run={(v, chosen) => withComplexPower("reactive", runQuantity("reactive", v, chosen), v)}
+      initial={{ system: "1", method: "", u: "", i: "", p: "", s: "", r: "", z: "", cos: "0,9", mode: "lag" }}
+      fields={quantityFields("reactive", [POWER_MODE, { ...COS, label: "Valor de cos φ" }])}
+      normalize={normalizeMethod(methodsOf)}
+      run={(v, chosen) => withComplexPower("reactive", runSheetMethod("reactive", v, chosen), bagOfMethod(methodsOf, v))}
     />
   )
 }
@@ -1106,11 +1184,29 @@ export function PfScreen() {
 }
 
 export function ResistanceScreen() {
-  return <QuantityScreen sheetId="resistance" initial={{ system: "1", u: "", i: "", p: "", s: "", q: "", z: "", cos: "0,9" }} fields={[SYSTEM, Q_U, Q_I, Q_P, Q_S, Q_Q, Q_Z, { ...COS, label: "Cos φ" }]} />
+  const methodsOf = (values: Bag) => sheetMethods("resistance", values)
+  return (
+    <GenericForm
+      sheetId="resistance"
+      initial={{ system: "1", method: "", u: "", i: "", p: "", s: "", q: "", z: "", cos: "0,9" }}
+      fields={quantityFields("resistance", [{ ...COS, label: "Cos φ" }])}
+      normalize={normalizeMethod(methodsOf)}
+      run={(v, chosen) => runSheetMethod("resistance", v, chosen)}
+    />
+  )
 }
 
 export function ImpedanceScreen() {
-  return <QuantityScreen sheetId="impedance" initial={{ system: "1", u: "", i: "", p: "", s: "", q: "", r: "", cos: "0,9" }} fields={[SYSTEM, Q_U, Q_I, Q_P, Q_S, Q_Q, Q_R, { ...COS, label: "Cos φ" }]} />
+  const methodsOf = (values: Bag) => sheetMethods("impedance", values)
+  return (
+    <GenericForm
+      sheetId="impedance"
+      initial={{ system: "1", method: "", u: "", i: "", p: "", s: "", q: "", r: "", cos: "0,9" }}
+      fields={quantityFields("impedance", [{ ...COS, label: "Cos φ" }])}
+      normalize={normalizeMethod(methodsOf)}
+      run={(v, chosen) => runSheetMethod("impedance", v, chosen)}
+    />
+  )
 }
 
 export function MaxDropScreen() {
