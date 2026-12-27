@@ -1,13 +1,25 @@
 import { parseFactor, parseNum } from "./parse"
 
-/** Pares fase-fase / fase-neutro. 690/400 sale de la captura; 400/230 y 380/220 ya están en la app. */
+/** Pares fase-fase / fase-neutro del desplegable de Corriente de empleo, en el orden de la captura. */
 export const SUPPLY_PAIRS = [
   { id: "690/400", label: "690V / 400V", line: 690, phase: 400 },
+  { id: "500/290", label: "500V / 290V", line: 500, phase: 290 },
+  { id: "415/240", label: "415V / 240V", line: 415, phase: 240 },
   { id: "400/230", label: "400V / 230V", line: 400, phase: 230 },
   { id: "380/220", label: "380V / 220V", line: 380, phase: 220 },
+  { id: "230/132", label: "230V / 132V", line: 230, phase: 132 },
+  { id: "220/127", label: "220V / 127V", line: 220, phase: 127 },
+  { id: "208/120", label: "208V / 120V", line: 208, phase: 120 },
+  { id: "200/115", label: "200V / 115V", line: 200, phase: 115 },
+  { id: "190/110", label: "190V / 110V", line: 190, phase: 110 },
+  { id: "173/100", label: "173V / 100V", line: 173, phase: 100 },
 ] as const
 
-export type SupplyId = (typeof SUPPLY_PAIRS)[number]["id"]
+export const CUSTOM_SUPPLY = "custom"
+
+export type SupplyId = (typeof SUPPLY_PAIRS)[number]["id"] | typeof CUSTOM_SUPPLY
+
+export type SupplyVolts = { line: number; phase: number }
 
 export type LoadSys = "dc" | "1" | "2" | "3"
 
@@ -15,6 +27,19 @@ const ACTIVE: Record<string, number> = { W: 1, kW: 1000, MW: 1e6, CV: 735.49875,
 
 export function supplyOf(id: string) {
   return SUPPLY_PAIRS.find((item) => item.id === id) ?? SUPPLY_PAIRS[0]
+}
+
+/** Personalizado: el primer valor es fase-fase y el segundo fase-neutro. */
+export function resolveSupply(id: string, lineRaw: string, phaseRaw: string): { ok: true; supply: SupplyVolts } | { ok: false; message: string } {
+  if (id !== CUSTOM_SUPPLY) {
+    const preset = supplyOf(id)
+    return { ok: true, supply: { line: preset.line, phase: preset.phase } }
+  }
+  const line = parseNum(lineRaw)
+  const phase = parseNum(phaseRaw)
+  if (line == null || phase == null) return { ok: false, message: "Faltan datos: tensión de línea y tensión fase-neutro." }
+  if (!(line > 0) || !(phase > 0)) return { ok: false, message: "Las tensiones tienen que ser mayores que cero." }
+  return { ok: true, supply: { line, phase } }
 }
 
 export function wattsOf(raw: string, unit: string): number | null {
@@ -85,8 +110,7 @@ export type LoadCalc =
   | { ok: true; powerW: number; currentA: number; effectiveW: number; voltage: number }
   | { ok: false; message: string }
 
-function voltageOf(sys: LoadSys, supplyId: string): number {
-  const supply = supplyOf(supplyId)
+function voltageOf(sys: LoadSys, supply: SupplyVolts): number {
   return sys === "1" || sys === "dc" ? supply.phase : supply.line
 }
 
@@ -94,7 +118,8 @@ function kOf(sys: LoadSys): number {
   return sys === "3" ? Math.sqrt(3) : 1
 }
 
-export function calcLoad(input: LoadInput, supplyId: string): LoadCalc {
+export function calcLoad(input: LoadInput, supply: SupplyVolts | string): LoadCalc {
+  const volts = typeof supply === "string" ? supplyOf(supply) : supply
   if (input.sys === "dc") {
     return { ok: false, message: "Esta ficha no tiene una fórmula citada para continua." }
   }
@@ -104,7 +129,8 @@ export function calcLoad(input: LoadInput, supplyId: string): LoadCalc {
   if (!(qty > 0)) return { ok: false, message: "La cantidad tiene que ser mayor que cero." }
   if (ku < 0 || ku > 1) return { ok: false, message: "El factor de utilización tiene que estar entre 0 y 1." }
 
-  const u = voltageOf(input.sys, supplyId)
+  const u = voltageOf(input.sys, volts)
+  if (!(u > 0)) return { ok: false, message: "Las tensiones tienen que ser mayores que cero." }
   const k = kOf(input.sys)
   const cos = input.cos
   const eta = input.eta

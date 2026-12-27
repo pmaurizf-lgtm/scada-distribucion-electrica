@@ -278,7 +278,7 @@ button { cursor: pointer; }
   margin: 0;
   padding: 6px;
   list-style: none;
-  max-height: min(320px, calc(100dvh - 180px));
+  max-height: min(420px, calc(100dvh - 340px));
   overflow: auto;
   background: var(--card);
   border: 1px solid var(--line);

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react"
 import {
+  CUSTOM_SUPPLY,
   SUPPLY_PAIRS,
   calcLoad,
   designTotal,
@@ -9,9 +10,12 @@ import {
   formatTotalCurrent,
   parseLoadFactors,
   powerInUnit,
+  resolveSupply,
+  supplyOf,
   wattsOf,
   type LoadSys,
   type SupplyId,
+  type SupplyVolts,
 } from "../calc/designLoads"
 import { POWER_ACTIVE } from "../calc/fieldUnits"
 import { parseNum } from "../calc/parse"
@@ -91,7 +95,8 @@ function blankDraft(n: number): Draft {
   return { name: `Carga #${n}`, sys: "1", p: "", pUnit: "W", i: "", cos: "0,9", eta: "100", qty: "1", ku: "1", source: "p" }
 }
 
-function calcDraft(draft: Draft, supply: string) {
+function calcDraft(draft: Draft, supply: SupplyVolts | null) {
+  if (!supply) return { ok: false as const, message: "Faltan datos: tensión de línea y tensión fase-neutro." }
   const factors = parseLoadFactors(draft.cos, draft.eta, draft.qty, draft.ku)
   const powerW = draft.p.trim() ? wattsOf(draft.p, draft.pUnit) : null
   const currentA = draft.i.trim() ? parseNum(draft.i) : null
@@ -99,7 +104,7 @@ function calcDraft(draft: Draft, supply: string) {
   return calcLoad({ sys: draft.sys, powerW, currentA, source, ...factors }, supply)
 }
 
-function shownDraft(draft: Draft, supply: string, lang: "es" | "en"): Draft {
+function shownDraft(draft: Draft, supply: SupplyVolts | null, lang: "es" | "en"): Draft {
   const out = calcDraft(draft, supply)
   if (!out.ok) return draft
   if (draft.source === "i") {
@@ -134,7 +139,11 @@ function Guide({ title, items, onClose }: { title: string; items: { title: strin
 export function DesignCurrentScreen() {
   const { t, lang } = useLang()
   const [supply, setSupply] = useState<SupplyId>("690/400")
+  const [customLine, setCustomLine] = useState("690")
+  const [customPhase, setCustomPhase] = useState("400")
   const [fc, setFc] = useState("1")
+  const resolved = resolveSupply(supply, customLine, customPhase)
+  const volts = resolved.ok ? resolved.supply : null
   const [loads, setLoads] = useState<SavedLoad[]>([])
   const [draft, setDraft] = useState<Draft | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
@@ -145,10 +154,10 @@ export function DesignCurrentScreen() {
   const rows = useMemo(
     () =>
       loads.map((load) => {
-        const out = calcDraft(load, supply)
+        const out = calcDraft(load, volts)
         return { load, out }
       }),
-    [loads, supply, lang],
+    [loads, volts, lang],
   )
 
   const total = useMemo(() => {
@@ -162,8 +171,8 @@ export function DesignCurrentScreen() {
     return designTotal(ready, fc)
   }, [rows, loads.length, fc])
 
-  const live = draft ? calcDraft(draft, supply) : null
-  const shown = draft ? shownDraft(draft, supply, lang) : null
+  const live = draft ? calcDraft(draft, volts) : null
+  const shown = draft ? shownDraft(draft, volts, lang) : null
 
   function openNew() {
     setEditing(null)
@@ -181,8 +190,8 @@ export function DesignCurrentScreen() {
 
   function save() {
     if (!draft) return
-    const ready = shownDraft(draft, supply, lang)
-    const out = calcDraft(ready, supply)
+    const ready = shownDraft(draft, volts, lang)
+    const out = calcDraft(ready, volts)
     if (!out.ok) return
     if (editing) {
       setLoads((current) => current.map((item) => (item.id === editing ? { ...ready, id: editing } : item)))
@@ -219,9 +228,28 @@ export function DesignCurrentScreen() {
         id="supply"
         label="Tensión de funcionamiento"
         value={supply}
-        options={SUPPLY_PAIRS.map((item) => ({ value: item.id, label: item.label }))}
-        onChange={(value) => setSupply(value as SupplyId)}
+        options={[...SUPPLY_PAIRS.map((item) => ({ value: item.id, label: item.label })), { value: CUSTOM_SUPPLY, label: "Personalizado" }]}
+        onChange={(value) => {
+          const next = value as SupplyId
+          if (next === CUSTOM_SUPPLY && supply !== CUSTOM_SUPPLY) {
+            const preset = supplyOf(supply)
+            setCustomLine(String(preset.line))
+            setCustomPhase(String(preset.phase))
+          }
+          setSupply(next)
+        }}
       />
+      {supply === CUSTOM_SUPPLY ? (
+        <>
+          <NumberField id="custom-line" label="Tensión de línea" unit="V" value={customLine} onChange={setCustomLine} />
+          <NumberField id="custom-phase" label="Tensión fase-neutro" unit="V" value={customPhase} onChange={setCustomPhase} />
+        </>
+      ) : null}
+      {!resolved.ok ? (
+        <p className="banner miss" role="status">
+          {t(resolved.message)}
+        </p>
+      ) : null}
       <NumberField id="fc" label="Factor de simultaneidad" value={fc} onChange={setFc} />
 
       {loads.length === 0 ? (

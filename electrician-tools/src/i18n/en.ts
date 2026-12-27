@@ -726,6 +726,10 @@ export const EN: Record<string, string> = {
   "Suma de cargas": "Load sum",
   Suma: "Sum",
   "Tensión de línea": "Line voltage",
+  "Tensión fase-neutro": "Phase-to-neutral voltage",
+  Personalizado: "Custom",
+  "Faltan datos: tensión de línea y tensión fase-neutro.": "Missing data: line voltage and phase-to-neutral voltage.",
+  "Las tensiones tienen que ser mayores que cero.": "Voltages must be greater than zero.",
   "Corriente a tomar en consideración para determinar las características de los elementos de un circuito.":
     "Current to take into account when determining the characteristics of the elements of a circuit.",
   "Tensión fase-fase / tensión fase-neutro.": "Phase-to-phase voltage / phase-to-neutral voltage.",

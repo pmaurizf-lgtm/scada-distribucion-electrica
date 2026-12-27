@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest"
 import {
+  CUSTOM_SUPPLY,
+  SUPPLY_PAIRS,
   calcLoad,
   designTotal,
   formatFormCurrent,
   formatListCurrent,
   formatTotalCurrent,
+  resolveSupply,
 } from "../src/calc/designLoads"
 import { sheetBook } from "../src/data/sheetFormulas"
 
@@ -61,6 +64,31 @@ describe("corriente de empleo", () => {
     expect(out.ok).toBe(true)
     if (!out.ok) return
     expect(out.powerW).toBeCloseTo(100, 6)
+  })
+
+  it("el desplegable lista las tensiones de la captura y Personalizado usa fase-fase y fase-neutro", () => {
+    expect(SUPPLY_PAIRS.map((item) => item.label)).toEqual([
+      "690V / 400V",
+      "500V / 290V",
+      "415V / 240V",
+      "400V / 230V",
+      "380V / 220V",
+      "230V / 132V",
+      "220V / 127V",
+      "208V / 120V",
+      "200V / 115V",
+      "190V / 110V",
+      "173V / 100V",
+    ])
+    const custom = resolveSupply(CUSTOM_SUPPLY, "690", "400")
+    expect(custom.ok).toBe(true)
+    if (!custom.ok) return
+    const mono = calcLoad({ ...base, powerW: 100 }, custom.supply)
+    const three = calcLoad({ ...base, sys: "3", powerW: 690 }, custom.supply)
+    expect(mono.ok && three.ok).toBe(true)
+    if (!mono.ok || !three.ok) return
+    expect(mono.currentA).toBeCloseTo(100 / (400 * 0.9), 8)
+    expect(three.currentA).toBeCloseTo(690 / (Math.sqrt(3) * 690 * 0.9), 8)
   })
 
   it("la ficha de fórmulas cita las formas y la leyenda", () => {
